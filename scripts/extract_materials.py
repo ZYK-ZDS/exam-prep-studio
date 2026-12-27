@@ -26,6 +26,17 @@ def slugify(name: str) -> str:
     return s[:80] or "material"
 
 
+def _extract_paragraphs(root: ET.Element) -> list[str]:
+    lines = []
+    for p in root.iter():
+        if p.tag.endswith("}p"):
+            runs = [elem.text for elem in p.iter() if elem.tag.endswith("}t") and elem.text]
+            line = "".join(runs).strip()
+            if line:
+                lines.append(line)
+    return lines
+
+
 def extract_pptx(path: Path) -> list[dict]:
     pages = []
     with zipfile.ZipFile(path, "r") as zf:
@@ -36,23 +47,16 @@ def extract_pptx(path: Path) -> list[dict]:
         slide_names.sort(key=lambda n: int(re.search(r"slide(\d+)\.xml$", n).group(1)))
         for idx, sname in enumerate(slide_names, 1):
             root = ET.fromstring(zf.read(sname))
-            texts = []
-            for elem in root.iter():
-                if elem.tag.endswith("}t") and elem.text:
-                    texts.append(elem.text.strip())
+            texts = _extract_paragraphs(root)
             # Also check speaker notes if present
             note_name = f"ppt/notesSlides/notesSlide{idx}.xml"
             notes = []
             if note_name in zf.namelist():
                 nroot = ET.fromstring(zf.read(note_name))
-                for elem in nroot.iter():
-                    if elem.tag.endswith("}t") and elem.text:
-                        t = elem.text.strip()
-                        if t and not t.isdigit():
-                            notes.append(t)
+                notes = [t for t in _extract_paragraphs(nroot) if not t.isdigit()]
             pages.append({
                 "page": idx,
-                "text": "\n".join(t for t in texts if t),
+                "text": "\n".join(texts),
                 "notes": "\n".join(notes),
             })
     return pages
@@ -61,17 +65,29 @@ def extract_pptx(path: Path) -> list[dict]:
 def extract_docx(path: Path) -> list[dict]:
     with zipfile.ZipFile(path, "r") as zf:
         root = ET.fromstring(zf.read("word/document.xml"))
-    paras = []
-    for p in root.iter():
-        if p.tag.endswith("}p"):
-            chunks = [t.text for t in p.iter() if t.tag.endswith("}t") and t.text]
-            line = "".join(chunks).strip()
+    body = next((el for el in root if el.tag.endswith("}body")), root)
+    blocks = []
+    for child in body:
+        if child.tag.endswith("}p"):
+            line = "".join(t.text for t in child.iter() if t.tag.endswith("}t") and t.text).strip()
             if line:
-                paras.append(line)
+                blocks.append(line)
+        elif child.tag.endswith("}tbl"):
+            for tr in child:
+                if not tr.tag.endswith("}tr"):
+                    continue
+                cells = []
+                for tc in tr:
+                    if not tc.tag.endswith("}tc"):
+                        continue
+                    cell_lines = _extract_paragraphs(tc)
+                    cells.append(" / ".join(cell_lines))
+                if any(cells):
+                    blocks.append("| " + " | ".join(cells) + " |")
     # Chunk into ~2500-char logical sections for easy citation
     pages = []
     buf, size = [], 0
-    for line in paras:
+    for line in blocks:
         buf.append(line)
         size += len(line)
         if size >= 2500:
@@ -177,12 +193,17 @@ def main() -> None:
         slug = f"{idx:02d}_{slugify(fpath.stem)}"
         bundle_path = chapters_dir / f"{slug}.json"
         ch_no = detect_chapter_no(fpath)
+        low_text_pages = [
+            p["page"] for p in pages
+            if len((p.get("text") or "").strip()) < 20 and len((p.get("notes") or "").strip()) < 20
+        ]
         bundle = {
             "file": fpath.name,
             "relative_path": str(fpath.relative_to(src)) if src.is_dir() else fpath.name,
             "format": ext.lstrip("."),
             "detected_chapter": ch_no,
             "page_count": len(pages),
+            "low_text_pages": low_text_pages,
             "pages": pages,
         }
         bundle_path.write_text(json.dumps(bundle, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -193,9 +214,11 @@ def main() -> None:
             "format": bundle["format"],
             "detected_chapter": ch_no,
             "page_count": len(pages),
+            "low_text_pages": low_text_pages,
             "bundle": f"chapters/{slug}.json",
         })
-        print(f"Extracted {fpath.name}: {len(pages)} pages -> {bundle_path.name}")
+        low_note = f" (low-text/image pages: {len(low_text_pages)})" if low_text_pages else ""
+        print(f"Extracted {fpath.name}: {len(pages)} pages{low_note} -> {bundle_path.name}")
 
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

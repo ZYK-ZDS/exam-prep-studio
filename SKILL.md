@@ -57,9 +57,12 @@ python3 scripts/extract_materials.py "<course_dir>" --out "<work_dir>/extracted"
 ```
 
 Outputs:
-- `manifest.json` — discovered files, chapter guesses, and page/slide counts.
-- `chapters/<slug>.json` — per-slide / per-page text blocks with exact 1-based
-  page numbers for citations.
+- `manifest.json` — discovered files, chapter guesses, page/slide counts, and
+  `low_text_pages` (flagging scanned or diagram-heavy pages that need visual
+  inspection or OCR).
+- `chapters/<slug>.json` — paragraph-preserving per-slide / per-page text
+  blocks (with DOCX tables formatted as Markdown) and exact 1-based page
+  numbers for citations.
 
 ### Phase 1 · Intake Interview (User Selection)
 
@@ -76,33 +79,42 @@ multiple-choice or short checklist) to confirm:
 4. **Reference Past Paper / Syllabus** (optional): If provided, mirror its
    exact section structure, point weights, and question style.
 
-### Phase 2 · Authoring Content JSON
+### Phase 2 · Authoring Content JSON & Blind Self-Check
 
 Read `references/authoring-rules.md` for exact JSON schemas and quality
 redlines:
-- Build a lightweight `skeleton.json` (chapters → key knowledge units + real
-  page ranges) first so all chosen modules stay consistent.
+- Build a lightweight `skeleton.json` first (chapters → key knowledge units
+  with `id`, importance, prerequisite order, and real page ranges) so all
+  chosen modules stay aligned. Link quiz questions back to units via optional
+  `unit_id` so learners can jump from a missed question straight to the
+  corresponding knowledge unit.
 - Write only the JSON files corresponding to the user's chosen modules:
   - `knowledge_units.json` (if Knowledge Units selected)
   - `set1.json`, `set2.json`, ... (if Quiz Sets selected)
-  - `suite.json` (manifest linking the chosen modules into one topbar suite)
-- Validate JSON syntax and verify zero schema/quality violations (no
-  meta-references to PPT/slides/materials in stems or options, cognitively
-  diverse questions across remember/understand/apply/analyze, misconception-
-  based distractors, balanced answer letters, no `all of the above`, verified
-  page numbers, no stray CJK in full-English stems/options).
+  - `suite.json` (manifest with `lang`, optional `math`, and chosen modules)
+- **Quick blind self-check**: Before building, re-read your generated stems
+  without looking at the slides to verify (1) zero ambiguity, (2) answers
+  cannot be guessed by option length/grammar, and (3) every calculation step
+  is arithmetically verified.
+- Run automated pre-build validation:
+
+```bash
+python3 scripts/validate_suite.py "<work_dir>/suite.json" --extracted "<work_dir>/extracted"
+```
 
 ### Phase 3 · Build Self-Contained HTML Suite
 
-Generate the offline-ready HTML files:
+Generate the offline-ready HTML files (runs `validate_suite.py` automatically
+before building):
 
 ```bash
-python3 scripts/build_study_suite.py "<work_dir>/suite.json" --out "<output_dir>"
+python3 scripts/build_study_suite.py "<work_dir>/suite.json" --out "<output_dir>" --extracted "<work_dir>/extracted"
 ```
 
-All generated HTML files are **100% self-contained** (zero CDN or server
-dependencies), cross-link each other in the top navigation bar, share light/dark
-theme preference, and print cleanly to A4 PDF.
+All generated HTML files are **100% self-contained** (zero server dependency;
+inline & fenced code blocks work offline; optional `"math": true` enables
+KaTeX with clean offline fallback), cross-link each other in the top
+navigation bar, share light/dark theme preference, and print cleanly to A4 PDF.
 
 ### Phase 4 · Automated Browser QA (Recommended)
 

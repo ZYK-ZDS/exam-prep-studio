@@ -18,7 +18,27 @@ Usage:
 import argparse
 import html as html_lib
 import json
+import sys
 from pathlib import Path
+
+from validate_suite import validate_suite
+
+
+def safe_json(obj) -> str:
+    """Serialize JSON safely for inline <script> embedding."""
+    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+
+
+def math_head_tags(suite: dict) -> str:
+    """Optional KaTeX tags when suite.json sets math: true (degrades gracefully offline)."""
+    if not suite.get("math"):
+        return ""
+    return (
+        '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">\n'
+        '<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>\n'
+        '<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" '
+        'onload="window.__renderMath && window.__renderMath(document.body)"></script>'
+    )
 
 SHARED_CSS = r"""
 :root {
@@ -445,7 +465,33 @@ button { cursor: pointer; }
 }
 .explain-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; align-items: baseline; }
 .explain-idx { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.asrc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .asrc { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.asrc-row .asrc { margin-top: 0; }
+.unit-backlink { font-size: 12px; color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line-2); transition: color 0.15s ease, border-color 0.15s ease; }
+.unit-backlink:hover { color: var(--fg); border-color: var(--fg); }
+
+.inline-code {
+  font-family: var(--mono); font-size: 0.88em; padding: 1px 6px; border-radius: 5px;
+  background: var(--faint); border: 1px solid var(--line); color: var(--fg);
+}
+.code-block {
+  margin: 10px 0; padding: 12px 14px; border-radius: var(--radius-sm);
+  background: var(--faint); border: 1px solid var(--line); overflow-x: auto;
+  font-family: var(--mono); font-size: 13px; line-height: 1.55; color: var(--fg);
+}
+.code-block code { font-family: inherit; }
+
+.self-grade-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+}
+.self-grade-label { font-size: 12.5px; color: var(--muted); margin-right: 4px; }
+.btn.sm.grade-ok:hover:not(:disabled) { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+.btn.sm.grade-bad:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+.self-grade-status { font-size: 12.5px; font-weight: 600; }
+.self-grade-status.ok { color: var(--ok); }
+.self-grade-status.bad { color: var(--bad); }
 
 .action-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -509,9 +555,43 @@ button { cursor: pointer; }
 """
 
 SHARED_EXPLAIN_JS = r"""
+function renderInlineCode(text) {
+  return String(text || '').split(/(`[^`\n]+`)/g).map(seg => {
+    if (seg.length >= 2 && seg.startsWith('`') && seg.endsWith('`')) {
+      return `<code class="inline-code">${esc(seg.slice(1, -1))}</code>`;
+    }
+    return esc(seg);
+  }).join('');
+}
+
+function formatRichText(text) {
+  const raw = String(text || '');
+  if (!raw.includes('```') && !raw.includes('`')) return esc(raw);
+  const parts = raw.split(/(```[\w+-]*\n[\s\S]*?```)/g);
+  return parts.map(seg => {
+    const m = seg.match(/^```[\w+-]*\n([\s\S]*?)```$/);
+    if (m) return `<pre class="code-block"><code>${esc(m[1].replace(/\n$/, ''))}</code></pre>`;
+    return renderInlineCode(seg);
+  }).join('');
+}
+
+window.__renderMath = function(el) {
+  if (typeof window.renderMathInElement !== 'function') return;
+  try {
+    window.renderMathInElement(el || document.body, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+      ],
+      throwOnError: false,
+    });
+  } catch {}
+};
+
 function formatExplainHTML(text) {
   const raw = String(text || '').trim();
   if (!raw) return '';
+  if (raw.includes('```')) return `<div class="acn">${formatRichText(raw)}</div>`;
   let lead = '';
   let body = raw;
   const leadMatch = raw.match(/^([^。；]{4,36}：)(.+)$/);
@@ -522,15 +602,18 @@ function formatExplainHTML(text) {
     }
   }
   const parts = [];
-  let buf = '', depth = 0, inQuote = false;
+  let buf = '', depth = 0, inQuote = false, inCode = false;
   for (const ch of body) {
-    if (ch === '（' || ch === '(') depth++;
-    else if (ch === '）' || ch === ')') depth = Math.max(0, depth - 1);
-    else if (ch === '“') inQuote = true;
-    else if (ch === '”') inQuote = false;
-    else if (ch === '"') inQuote = !inQuote;
+    if (ch === '`') inCode = !inCode;
+    else if (!inCode) {
+      if (ch === '（' || ch === '(') depth++;
+      else if (ch === '）' || ch === ')') depth = Math.max(0, depth - 1);
+      else if (ch === '“') inQuote = true;
+      else if (ch === '”') inQuote = false;
+      else if (ch === '"') inQuote = !inQuote;
+    }
     buf += ch;
-    if (depth === 0 && !inQuote && (ch === '。' || ch === '；')) {
+    if (!inCode && depth === 0 && !inQuote && (ch === '。' || ch === '；')) {
       const seg = buf.trim();
       if (seg) parts.push(seg);
       buf = '';
@@ -548,10 +631,10 @@ function formatExplainHTML(text) {
     else merged.push(p);
   }
   const finalPts = merged.map(p => p.endsWith('；') ? p.slice(0, -1) + '。' : p);
-  if (finalPts.length <= 1) return `<div class="acn">${esc(raw)}</div>`;
-  const leadHTML = lead ? `<div class="explain-lead">${esc(lead)}</div>` : '';
+  if (finalPts.length <= 1) return `<div class="acn">${formatRichText(raw)}</div>`;
+  const leadHTML = lead ? `<div class="explain-lead">${formatRichText(lead)}</div>` : '';
   const itemsHTML = finalPts
-    .map((pt, i) => `<li><span class="explain-idx">${i + 1}.</span><span>${esc(pt)}</span></li>`)
+    .map((pt, i) => `<li><span class="explain-idx">${i + 1}.</span><span>${formatRichText(pt)}</span></li>`)
     .join('');
   return `${leadHTML}<ol class="explain-list">${itemsHTML}</ol>`;
 }
@@ -582,7 +665,8 @@ def theme_boot_js(theme_key: str) -> str:
 def build_knowledge_html(suite: dict, mod: dict, data: dict) -> str:
     theme_key = suite.get("theme_key", "exam-prep-theme-v1")
     nav_html = render_suite_nav(suite["modules"], mod["key"])
-    data_json = json.dumps(data, ensure_ascii=False)
+    data_json = safe_json(data)
+    math_tags = math_head_tags(suite)
     return rf"""<!doctype html>
 <html lang="zh-CN" data-page-kind="knowledge">
 <head>
@@ -592,6 +676,7 @@ def build_knowledge_html(suite: dict, mod: dict, data: dict) -> str:
 <title>{html_lib.escape(suite["course_title"])} · {html_lib.escape(mod["title"])}</title>
 <script>{theme_boot_js(theme_key)}</script>
 <style>{SHARED_CSS}</style>
+{math_tags}
 </head>
 <body>
 <div class="topbar-wrap">
@@ -702,16 +787,16 @@ for (const ch of (DATA.chapters || [])) {{
     const pKey = u.priority || 'key';
     const pText = priorityLabel[pKey] || '';
     const pointsHTML = (u.points && u.points.length)
-      ? `<ul class="unit-points">${{u.points.map((pt, i) => `<li><span class="explain-idx">${{i + 1}}.</span><span>${{esc(pt)}}</span></li>`).join('')}}</ul>`
+      ? `<ul class="unit-points">${{u.points.map((pt, i) => `<li><span class="explain-idx">${{i + 1}}.</span><span>${{formatRichText(pt)}}</span></li>`).join('')}}</ul>`
       : '';
     const tableHTML = (u.table && u.table.headers && u.table.rows)
-      ? `<div class="unit-table-wrap"><table class="unit-table"><thead><tr>${{u.table.headers.map(h => `<th>${{esc(h)}}</th>`).join('')}}</tr></thead><tbody>${{u.table.rows.map(r => `<tr>${{r.map(c => `<td>${{esc(c)}}</td>`).join('')}}</tr>`).join('')}}</tbody></table></div>`
+      ? `<div class="unit-table-wrap"><table class="unit-table"><thead><tr>${{u.table.headers.map(h => `<th>${{formatRichText(h)}}</th>`).join('')}}</tr></thead><tbody>${{u.table.rows.map(r => `<tr>${{r.map(c => `<td>${{formatRichText(c)}}</td>`).join('')}}</tr>`).join('')}}</tbody></table></div>`
       : '';
     const pitfallHTML = u.pitfall
-      ? `<div class="unit-pitfall"><strong>易混提醒：</strong>${{esc(u.pitfall)}}</div>`
+      ? `<div class="unit-pitfall"><strong>易混提醒：</strong>${{formatRichText(u.pitfall)}}</div>`
       : '';
     const selfCheckHTML = (u.self_check && u.self_check.q)
-      ? `<details class="self-check"><summary>${{esc(u.self_check.q)}}</summary><div class="self-check-body">${{formatExplainHTML(u.self_check.a)}}</div></details>`
+      ? `<details class="self-check"><summary>${{formatRichText(u.self_check.q)}}</summary><div class="self-check-body">${{formatExplainHTML(u.self_check.a)}}</div></details>`
       : '';
     const srcHTML = u.source ? `<span class="asrc">课件来源 · ${{esc(u.source)}}</span>` : '';
 
@@ -720,7 +805,7 @@ for (const ch of (DATA.chapters || [])) {{
       + `<div class="card-meta-right">${{pText ? `<span class="priority-pill ${{pKey === 'must' ? 'must' : ''}}">${{pText}}</span>` : ''}}</div>`
       + `</div>`
       + `<h3 class="unit-title">${{esc(u.title)}}</h3>`
-      + (u.tldr ? `<p class="unit-tldr">${{esc(u.tldr)}}</p>` : '')
+      + (u.tldr ? `<p class="unit-tldr">${{formatRichText(u.tldr)}}</p>` : '')
       + pointsHTML + tableHTML + pitfallHTML + selfCheckHTML + srcHTML;
     sec.appendChild(card);
 
@@ -816,11 +901,15 @@ applyFilters();
 
 def build_quiz_html(suite: dict, mod: dict, data: dict) -> str:
     theme_key = suite.get("theme_key", "exam-prep-theme-v1")
+    exam_lang = suite.get("lang", "en-zh")
+    knowledge_mod = next((m for m in suite["modules"] if m["kind"] == "knowledge"), None)
+    knowledge_file = knowledge_mod["file"] if knowledge_mod else ""
     nav_html = render_suite_nav(suite["modules"], mod["key"])
     chapters_list = ["跨章综合", *suite.get("chapters", [])]
-    data_json = json.dumps(data, ensure_ascii=False)
-    chapters_json = json.dumps(chapters_list, ensure_ascii=False)
-    storage_key_json = json.dumps(mod["storage_key"], ensure_ascii=False)
+    data_json = safe_json(data)
+    chapters_json = safe_json(chapters_list)
+    storage_key_json = safe_json(mod["storage_key"])
+    math_tags = math_head_tags(suite)
 
     return rf"""<!doctype html>
 <html lang="zh-CN" data-page-kind="quiz">
@@ -831,6 +920,7 @@ def build_quiz_html(suite: dict, mod: dict, data: dict) -> str:
 <title>{html_lib.escape(suite["course_title"])} · {html_lib.escape(mod["title"])}</title>
 <script>{theme_boot_js(theme_key)}</script>
 <style>{SHARED_CSS}</style>
+{math_tags}
 </head>
 <body>
 <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
@@ -953,7 +1043,11 @@ def build_quiz_html(suite: dict, mod: dict, data: dict) -> str:
 const DATA = {data_json};
 const CHAPTERS = {chapters_json};
 const STORAGE_KEY = {storage_key_json};
-const THEME_KEY = {json.dumps(theme_key)};
+const THEME_KEY = {safe_json(theme_key)};
+const EXAM_LANG = {safe_json(exam_lang)};
+const KNOWLEDGE_FILE = {safe_json(knowledge_file)};
+const LETTERS = 'ABCDEFGH';
+const JUDGE_LABELS = EXAM_LANG === 'zh' ? {{ T: '正确', F: '错误' }} : {{ T: 'True', F: 'False' }};
 
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
 const canon = s => String(s || '').normalize('NFKC').trim().toLowerCase()
@@ -983,7 +1077,12 @@ function chapterLabel(key) {{
 function sourceLabel(item) {{
   const raw = item.source;
   const text = typeof raw === 'string' ? raw : raw?.pages_en || raw?.pages || '';
-  return text ? `<span class="asrc">课件来源 · ${{esc(text)}}</span>` : '';
+  const srcSpan = text ? `<span class="asrc">课件来源 · ${{esc(text)}}</span>` : '';
+  const unitLink = (item.unit_id && KNOWLEDGE_FILE)
+    ? `<a class="unit-backlink" href="${{esc(KNOWLEDGE_FILE)}}#unit-${{esc(item.unit_id)}}">回看知识单元 →</a>`
+    : '';
+  if (!srcSpan && !unitLink) return '';
+  return `<div class="asrc-row">${{srcSpan}}${{unitLink}}</div>`;
 }}
 
 const storageStatus = document.getElementById('storage-status');
@@ -1040,7 +1139,7 @@ const PART_DEFAULTS = {{
   single: ['Single Choice', '单选题'],
   multi:  ['Multiple Choice', '多选题'],
   judge:  ['True or False', '判断题'],
-  terms:  ['Terminology', '术语题'],
+  terms:  ['Fill in the Blank', '填空题'],
   short:  ['Short Answer & Case', '简答 / 案例'],
 }};
 const partOrder = ['single', 'multi', 'judge', 'terms', 'short'];
@@ -1081,8 +1180,8 @@ let visibleItems = [...allItems];
 
 function formatWrongAnswer(item, raw) {{
   if (!raw) return '';
-  if (item.kind === 'term') return raw;
-  if (item.data.type === 'judge') return raw === 'T' ? 'True' : raw === 'F' ? 'False' : raw;
+  if (item.kind === 'term' || item.kind === 'short') return raw;
+  if (item.data.type === 'judge') return JUDGE_LABELS[raw] || raw;
   return raw.split('').join(', ');
 }}
 
@@ -1137,17 +1236,21 @@ function questionAnswerHTML(q) {{
   if (q.type === 'short') {{
     return `<div class="akey">参考答案</div>${{formatExplainHTML(q.answer)}}${{q.explain ? `<div class="explain-lead">采分与解析：</div>${{formatExplainHTML(q.explain)}}` : ''}}${{sourceLabel(q)}}`;
   }}
-  let keytext = q.answer.split('').map(c => c === 'T' ? 'True' : c === 'F' ? 'False' : c).join(', ');
-  if (q.type === 'single') keytext = q.answer + '. ' + q.options['ABCD'.indexOf(q.answer)];
-  return `<div class="akey">Answer: ${{esc(keytext)}}</div>${{formatExplainHTML(q.explain)}}${{sourceLabel(q)}}`;
+  let keytext = q.answer.split('').map(c => JUDGE_LABELS[c] || c).join(', ');
+  if (q.type === 'single') {{
+    const idx = LETTERS.indexOf(q.answer);
+    keytext = idx >= 0 && q.options[idx] !== undefined ? `${{q.answer}}. ${{q.options[idx]}}` : q.answer;
+  }}
+  const ansPrefix = EXAM_LANG === 'zh' ? '参考答案：' : 'Answer: ';
+  return `<div class="akey">${{ansPrefix}}${{formatRichText(keytext)}}</div>${{formatExplainHTML(q.explain)}}${{sourceLabel(q)}}`;
 }}
 
 function termAnswerHTML(t) {{
-  const variants = (t.acceptable && t.acceptable.length) ? t.acceptable.join('、') : '同标准译名';
+  const variants = (t.acceptable && t.acceptable.length) ? t.acceptable.join('、') : '同标准答案';
   const pitfallHTML = t.pitfall
-    ? (t.pitfall.includes('；') ? `<div class="explain-lead">易混提醒：</div>${{formatExplainHTML(t.pitfall)}}` : `<div class="acn">易混提醒：${{esc(t.pitfall)}}</div>`)
+    ? (t.pitfall.includes('；') ? `<div class="explain-lead">易混提醒：</div>${{formatExplainHTML(t.pitfall)}}` : `<div class="acn">易混提醒：${{formatRichText(t.pitfall)}}</div>`)
     : '';
-  return `<div class="akey">${{esc(t.answer)}}</div><div class="acn">可接受译法：${{esc(variants)}}</div>${{pitfallHTML}}${{sourceLabel(t)}}`;
+  return `<div class="akey">${{formatRichText(t.answer)}}</div><div class="acn">可接受表述：${{esc(variants)}}</div>${{pitfallHTML}}${{sourceLabel(t)}}`;
 }}
 
 function makeCardHeader(item, interactive) {{
@@ -1230,15 +1333,15 @@ for (const part of activeParts) {{
     }} else {{
       const q = item.data;
       art.className = 'item'; art.dataset.type = q.type;
-      let bodyHTML = `${{makeCardHeader(item, true)}}<p class="stem"><span class="num">${{item.num}}.</span><span class="stem-text">${{esc(q.stem)}}</span></p>`;
+      let bodyHTML = `${{makeCardHeader(item, true)}}<p class="stem"><span class="num">${{item.num}}.</span><span class="stem-text">${{formatRichText(q.stem)}}</span></p>`;
       if (q.type === 'judge') {{
-        bodyHTML += `<fieldset class="judgebox"><legend class="sr-only">Choose True or False</legend><label class="judge-opt" data-val="T"><input type="radio" name="ans-${{q.id}}" value="T">True</label><label class="judge-opt" data-val="F"><input type="radio" name="ans-${{q.id}}" value="F">False</label></fieldset>`;
+        bodyHTML += `<fieldset class="judgebox"><legend class="sr-only">Choose True or False</legend><label class="judge-opt" data-val="T"><input type="radio" name="ans-${{q.id}}" value="T">${{esc(JUDGE_LABELS.T)}}</label><label class="judge-opt" data-val="F"><input type="radio" name="ans-${{q.id}}" value="F">${{esc(JUDGE_LABELS.F)}}</label></fieldset>`;
       }} else if (q.type === 'short') {{
         bodyHTML += `<textarea class="short-area" id="short-${{q.id}}" placeholder="先写下你的答题要点，再点击「查看参考答案」核对…"></textarea>`;
       }} else {{
         const optsHTML = q.options.map((t, i) => {{
-          const lt = 'ABCD'[i];
-          return `<label class="opt" data-letter="${{lt}}"><input type="${{q.type === 'single' ? 'radio' : 'checkbox'}}" name="ans-${{q.id}}" value="${{lt}}"><span class="lt">${{lt}}</span><span class="ot">${{esc(t)}}</span></label>`;
+          const lt = LETTERS[i];
+          return `<label class="opt" data-letter="${{lt}}"><input type="${{q.type === 'single' ? 'radio' : 'checkbox'}}" name="ans-${{q.id}}" value="${{lt}}"><span class="lt">${{lt}}</span><span class="ot">${{formatRichText(t)}}</span></label>`;
         }}).join('');
         bodyHTML += `<div class="opts" role="group">${{optsHTML}}</div>`;
       }}
@@ -1265,8 +1368,8 @@ for (const part of activeParts) {{
 
       const rArt = document.createElement('article');
       rArt.className = 'item'; rArt.dataset.id = q.id;
-      const opts = (q.type === 'single' || q.type === 'multi') ? `<p class="opt-small">${{q.options.map((v, i) => 'ABCD'[i] + '. ' + esc(v)).join('　')}}</p>` : '';
-      rArt.innerHTML = `${{makeCardHeader(item, false)}}<p class="stem"><span class="num">${{item.num}}.</span><span class="stem-text">${{esc(q.stem)}}</span></p>${{opts}}<div class="answer">${{questionAnswerHTML(q)}}</div>`;
+      const opts = (q.type === 'single' || q.type === 'multi') ? `<p class="opt-small">${{q.options.map((v, i) => LETTERS[i] + '. ' + formatRichText(v)).join('　')}}</p>` : '';
+      rArt.innerHTML = `${{makeCardHeader(item, false)}}<p class="stem"><span class="num">${{item.num}}.</span><span class="stem-text">${{formatRichText(q.stem)}}</span></p>${{opts}}<div class="answer">${{questionAnswerHTML(q)}}</div>`;
       rSec.appendChild(rArt); reviewRefs.set(q.id, rArt);
     }}
   }}
@@ -1342,8 +1445,28 @@ function checkQuestion(item) {{
   if (ref.locked) {{ ref.answerEl.hidden = false; return ref.checkedState === 'ok'; }}
   if (item.kind === 'short') {{
     ref.answerEl.hidden = false;
-    ref.answerEl.innerHTML = questionAnswerHTML(q);
+    ref.answerEl.innerHTML = questionAnswerHTML(q)
+      + `<div class="self-grade-row">`
+      + `<span class="self-grade-label">对照采分点自评：</span>`
+      + `<button type="button" class="btn sm grade-ok self-grade-ok">✓ 已掌握</button>`
+      + `<button type="button" class="btn sm grade-bad self-grade-bad">× 未掌握，记入错题</button>`
+      + `<span class="self-grade-status" role="status"></span>`
+      + `</div>`;
+    const okBtn = ref.answerEl.querySelector('.self-grade-ok');
+    const badBtn = ref.answerEl.querySelector('.self-grade-bad');
+    const statusEl = ref.answerEl.querySelector('.self-grade-status');
+    const applySelfGrade = (passed) => {{
+      okBtn.disabled = true; badBtn.disabled = true;
+      updateMistakes(item, passed ? '自评已掌握' : '自评未掌握', passed);
+      ref.checkedState = passed ? 'ok' : 'bad';
+      updateNavTile(item);
+      statusEl.className = 'self-grade-status ' + (passed ? 'ok' : 'bad');
+      statusEl.textContent = passed ? '✓ 已记为掌握' : '✗ 已记入错题本';
+    }};
+    okBtn.addEventListener('click', () => applySelfGrade(true));
+    badBtn.addEventListener('click', () => applySelfGrade(false));
     lockCard(ref); updateProgressLine();
+    window.__renderMath && window.__renderMath(ref.answerEl);
     return false;
   }}
   const got = choose(q); const ok = got === q.answer;
@@ -1373,6 +1496,7 @@ function checkQuestion(item) {{
   ref.answerEl.hidden = false;
   ref.answerEl.innerHTML = `<div class="afb-row"><span class="afb ${{ok ? 'ok' : got ? 'bad' : ''}}">${{result}}${{details ? ' · ' + details : ''}}</span>${{prevNote}}</div>${{questionAnswerHTML(q)}}`;
   lockCard(ref); updateProgressLine();
+  window.__renderMath && window.__renderMath(ref.answerEl);
   return ok;
 }}
 
@@ -1571,9 +1695,21 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build offline HTML study suite from suite.json.")
     ap.add_argument("suite_json", type=Path, help="Path to suite.json")
     ap.add_argument("--out", type=Path, required=True, help="Output directory for generated HTML files")
+    ap.add_argument("--extracted", type=Path, default=None, help="Optional extracted dir to verify slide/page bounds")
+    ap.add_argument("--skip-validate", action="store_true", help="Skip pre-build quality validation")
     args = ap.parse_args()
 
     suite_path = args.suite_json.resolve()
+    if not args.skip_validate:
+        errors, warnings = validate_suite(suite_path, args.extracted)
+        for w in warnings:
+            print(f"[WARN] {w}")
+        if errors:
+            for e in errors:
+                print(f"[FAIL] {e}", file=sys.stderr)
+            print(f"\nAborted build: {len(errors)} validation error(s). Fix or pass --skip-validate.", file=sys.stderr)
+            sys.exit(1)
+
     base_dir = suite_path.parent
     out_dir = args.out.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

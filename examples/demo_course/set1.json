@@ -9,6 +9,7 @@
     {
       "id": "d1q01",
       "chapter_no": 1,
+      "unit_id": "u1-1",
       "type": "single",
       "points": 2,
       "stem": "Holding the nominal annual rate (APR) constant, how does increasing the compounding frequency affect the effective annual rate (EAR)?",
@@ -25,6 +26,7 @@
     {
       "id": "d1q02",
       "chapter_no": 2,
+      "unit_id": "u2-1",
       "type": "single",
       "points": 2,
       "stem": "When evaluating two mutually exclusive projects whose NPV and IRR rankings conflict, which decision rule should a firm follow?",
@@ -77,6 +79,7 @@
     {
       "id": "d1q06",
       "chapter_no": 2,
+      "unit_id": "u2-1",
       "type": "short",
       "points": 6,
       "stem": "Briefly explain why NPV is generally preferred over the Payback Period rule in capital budgeting.",

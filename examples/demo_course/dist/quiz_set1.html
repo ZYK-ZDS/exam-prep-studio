@@ -431,7 +431,33 @@ button { cursor: pointer; }
 }
 .explain-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; align-items: baseline; }
 .explain-idx { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.asrc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .asrc { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.asrc-row .asrc { margin-top: 0; }
+.unit-backlink { font-size: 12px; color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line-2); transition: color 0.15s ease, border-color 0.15s ease; }
+.unit-backlink:hover { color: var(--fg); border-color: var(--fg); }
+
+.inline-code {
+  font-family: var(--mono); font-size: 0.88em; padding: 1px 6px; border-radius: 5px;
+  background: var(--faint); border: 1px solid var(--line); color: var(--fg);
+}
+.code-block {
+  margin: 10px 0; padding: 12px 14px; border-radius: var(--radius-sm);
+  background: var(--faint); border: 1px solid var(--line); overflow-x: auto;
+  font-family: var(--mono); font-size: 13px; line-height: 1.55; color: var(--fg);
+}
+.code-block code { font-family: inherit; }
+
+.self-grade-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+}
+.self-grade-label { font-size: 12.5px; color: var(--muted); margin-right: 4px; }
+.btn.sm.grade-ok:hover:not(:disabled) { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+.btn.sm.grade-bad:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+.self-grade-status { font-size: 12.5px; font-weight: 600; }
+.self-grade-status.ok { color: var(--ok); }
+.self-grade-status.bad { color: var(--bad); }
 
 .action-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -493,6 +519,7 @@ button { cursor: pointer; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
+
 </head>
 <body>
 <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
@@ -613,18 +640,56 @@ button { cursor: pointer; }
 
 <script>
 'use strict';
-const DATA = {"part_titles": {"single": "Part I · Single Choice", "multi": "Part II · Multiple Choice", "judge": "Part III · True or False", "short": "Part IV · Short Answer"}, "questions": [{"id": "d1q01", "chapter_no": 1, "type": "single", "points": 2, "stem": "Holding the nominal annual rate (APR) constant, how does increasing the compounding frequency affect the effective annual rate (EAR)?", "options": ["EAR decreases monotonically", "EAR remains identical because APR is unchanged", "EAR increases because interest compounds more frequently", "EAR becomes zero under continuous compounding"], "answer": "C", "explain": "一年内复利频次 m 越高，每期利息越早并入本金继续计息。由公式 EAR = (1 + APR/m)^m - 1 可知，有效年利率随 m 增大而严格上升。", "source": "第1章第8页"}, {"id": "d1q02", "chapter_no": 2, "type": "single", "points": 2, "stem": "When evaluating two mutually exclusive projects whose NPV and IRR rankings conflict, which decision rule should a firm follow?", "options": ["Choose the project with the higher NPV", "Choose the project with the higher IRR", "Choose the project with the shorter payback period", "Reject both projects until rankings match"], "answer": "A", "explain": "NPV 直接衡量项目为股东带来的绝对财富增量；IRR 受项目规模差异与再投资假设影响，在互斥项目冲突时可能给出错误排序。", "source": "第2章第18页"}, {"id": "d1q03", "chapter_no": 2, "type": "multi", "points": 4, "stem": "Which of the following are known limitations of the Internal Rate of Return (IRR) rule?", "options": ["Multiple IRRs may arise with non-conventional cash flows", "It ignores the scale differences of mutually exclusive projects", "It never uses discounted cash flows", "It assumes intermediate cash flows are reinvested at the IRR"], "answer": "ABD", "explain": "非常规现金流会导致多个 IRR 解。互斥项目存在规模差异时，IRR 可能偏爱小规模高比率项目。IRR 隐含按 IRR 再投资的假设，但它本身仍然基于现金流折现，故 C 错误。", "source": "第2章第19–21页"}, {"id": "d1q04", "chapter_no": 1, "type": "judge", "points": 2, "stem": "A higher discount rate increases the present value of a positive cash flow received five years from now.", "answer": "F", "explain": "折现率位于现值公式的分母 (1 + r)^n 中。折现率越高，未来正向现金流折算到今天的现值越小，而不是越大。", "source": "第1章第5页"}, {"id": "d1q05", "chapter_no": 2, "type": "judge", "points": 2, "stem": "Net Present Value (NPV) satisfies the value-additivity principle across independent projects.", "answer": "T", "explain": "独立项目的净现值具有可加性：合并评估两个独立项目得到的总 NPV 等于各自 NPV 之和。", "source": "第2章第15页"}, {"id": "d1q06", "chapter_no": 2, "type": "short", "points": 6, "stem": "Briefly explain why NPV is generally preferred over the Payback Period rule in capital budgeting.", "answer": "NPV accounts for the time value of money using a risk-adjusted discount rate; NPV considers all cash flows over the entire project life rather than ignoring cash flows after the cutoff date.", "explain": "核心采分点：回收期法忽略货币时间价值（静态回收期）；回收期法完全舍弃回收期之后的现金流；回收期截止年限缺乏客观标准，而 NPV 与股东财富最大化直接一致。", "source": "第2章第14–16页"}]};
+const DATA = {"part_titles": {"single": "Part I · Single Choice", "multi": "Part II · Multiple Choice", "judge": "Part III · True or False", "short": "Part IV · Short Answer"}, "questions": [{"id": "d1q01", "chapter_no": 1, "unit_id": "u1-1", "type": "single", "points": 2, "stem": "Holding the nominal annual rate (APR) constant, how does increasing the compounding frequency affect the effective annual rate (EAR)?", "options": ["EAR decreases monotonically", "EAR remains identical because APR is unchanged", "EAR increases because interest compounds more frequently", "EAR becomes zero under continuous compounding"], "answer": "C", "explain": "一年内复利频次 m 越高，每期利息越早并入本金继续计息。由公式 EAR = (1 + APR/m)^m - 1 可知，有效年利率随 m 增大而严格上升。", "source": "第1章第8页"}, {"id": "d1q02", "chapter_no": 2, "unit_id": "u2-1", "type": "single", "points": 2, "stem": "When evaluating two mutually exclusive projects whose NPV and IRR rankings conflict, which decision rule should a firm follow?", "options": ["Choose the project with the higher NPV", "Choose the project with the higher IRR", "Choose the project with the shorter payback period", "Reject both projects until rankings match"], "answer": "A", "explain": "NPV 直接衡量项目为股东带来的绝对财富增量；IRR 受项目规模差异与再投资假设影响，在互斥项目冲突时可能给出错误排序。", "source": "第2章第18页"}, {"id": "d1q03", "chapter_no": 2, "type": "multi", "points": 4, "stem": "Which of the following are known limitations of the Internal Rate of Return (IRR) rule?", "options": ["Multiple IRRs may arise with non-conventional cash flows", "It ignores the scale differences of mutually exclusive projects", "It never uses discounted cash flows", "It assumes intermediate cash flows are reinvested at the IRR"], "answer": "ABD", "explain": "非常规现金流会导致多个 IRR 解。互斥项目存在规模差异时，IRR 可能偏爱小规模高比率项目。IRR 隐含按 IRR 再投资的假设，但它本身仍然基于现金流折现，故 C 错误。", "source": "第2章第19–21页"}, {"id": "d1q04", "chapter_no": 1, "type": "judge", "points": 2, "stem": "A higher discount rate increases the present value of a positive cash flow received five years from now.", "answer": "F", "explain": "折现率位于现值公式的分母 (1 + r)^n 中。折现率越高，未来正向现金流折算到今天的现值越小，而不是越大。", "source": "第1章第5页"}, {"id": "d1q05", "chapter_no": 2, "type": "judge", "points": 2, "stem": "Net Present Value (NPV) satisfies the value-additivity principle across independent projects.", "answer": "T", "explain": "独立项目的净现值具有可加性：合并评估两个独立项目得到的总 NPV 等于各自 NPV 之和。", "source": "第2章第15页"}, {"id": "d1q06", "chapter_no": 2, "unit_id": "u2-1", "type": "short", "points": 6, "stem": "Briefly explain why NPV is generally preferred over the Payback Period rule in capital budgeting.", "answer": "NPV accounts for the time value of money using a risk-adjusted discount rate; NPV considers all cash flows over the entire project life rather than ignoring cash flows after the cutoff date.", "explain": "核心采分点：回收期法忽略货币时间价值（静态回收期）；回收期法完全舍弃回收期之后的现金流；回收期截止年限缺乏客观标准，而 NPV 与股东财富最大化直接一致。", "source": "第2章第14–16页"}]};
 const CHAPTERS = ["跨章综合", "货币时间价值与折现", "资本预算与风险收益"];
 const STORAGE_KEY = "exam-prep-demo-set1-mistakes-v1";
 const THEME_KEY = "exam-prep-demo-theme-v1";
+const EXAM_LANG = "en-zh";
+const KNOWLEDGE_FILE = "knowledge_units.html";
+const LETTERS = 'ABCDEFGH';
+const JUDGE_LABELS = EXAM_LANG === 'zh' ? { T: '正确', F: '错误' } : { T: 'True', F: 'False' };
 
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const canon = s => String(s || '').normalize('NFKC').trim().toLowerCase()
   .replace(/[\s\u3000，,。\.、；;：:（）()“”‘’'"·\-]/g, '').replace(/（.*?）/g, '');
 
+function renderInlineCode(text) {
+  return String(text || '').split(/(`[^`\n]+`)/g).map(seg => {
+    if (seg.length >= 2 && seg.startsWith('`') && seg.endsWith('`')) {
+      return `<code class="inline-code">${esc(seg.slice(1, -1))}</code>`;
+    }
+    return esc(seg);
+  }).join('');
+}
+
+function formatRichText(text) {
+  const raw = String(text || '');
+  if (!raw.includes('```') && !raw.includes('`')) return esc(raw);
+  const parts = raw.split(/(```[\w+-]*\n[\s\S]*?```)/g);
+  return parts.map(seg => {
+    const m = seg.match(/^```[\w+-]*\n([\s\S]*?)```$/);
+    if (m) return `<pre class="code-block"><code>${esc(m[1].replace(/\n$/, ''))}</code></pre>`;
+    return renderInlineCode(seg);
+  }).join('');
+}
+
+window.__renderMath = function(el) {
+  if (typeof window.renderMathInElement !== 'function') return;
+  try {
+    window.renderMathInElement(el || document.body, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+      ],
+      throwOnError: false,
+    });
+  } catch {}
+};
+
 function formatExplainHTML(text) {
   const raw = String(text || '').trim();
   if (!raw) return '';
+  if (raw.includes('```')) return `<div class="acn">${formatRichText(raw)}</div>`;
   let lead = '';
   let body = raw;
   const leadMatch = raw.match(/^([^。；]{4,36}：)(.+)$/);
@@ -635,15 +700,18 @@ function formatExplainHTML(text) {
     }
   }
   const parts = [];
-  let buf = '', depth = 0, inQuote = false;
+  let buf = '', depth = 0, inQuote = false, inCode = false;
   for (const ch of body) {
-    if (ch === '（' || ch === '(') depth++;
-    else if (ch === '）' || ch === ')') depth = Math.max(0, depth - 1);
-    else if (ch === '“') inQuote = true;
-    else if (ch === '”') inQuote = false;
-    else if (ch === '"') inQuote = !inQuote;
+    if (ch === '`') inCode = !inCode;
+    else if (!inCode) {
+      if (ch === '（' || ch === '(') depth++;
+      else if (ch === '）' || ch === ')') depth = Math.max(0, depth - 1);
+      else if (ch === '“') inQuote = true;
+      else if (ch === '”') inQuote = false;
+      else if (ch === '"') inQuote = !inQuote;
+    }
     buf += ch;
-    if (depth === 0 && !inQuote && (ch === '。' || ch === '；')) {
+    if (!inCode && depth === 0 && !inQuote && (ch === '。' || ch === '；')) {
       const seg = buf.trim();
       if (seg) parts.push(seg);
       buf = '';
@@ -661,10 +729,10 @@ function formatExplainHTML(text) {
     else merged.push(p);
   }
   const finalPts = merged.map(p => p.endsWith('；') ? p.slice(0, -1) + '。' : p);
-  if (finalPts.length <= 1) return `<div class="acn">${esc(raw)}</div>`;
-  const leadHTML = lead ? `<div class="explain-lead">${esc(lead)}</div>` : '';
+  if (finalPts.length <= 1) return `<div class="acn">${formatRichText(raw)}</div>`;
+  const leadHTML = lead ? `<div class="explain-lead">${formatRichText(lead)}</div>` : '';
   const itemsHTML = finalPts
-    .map((pt, i) => `<li><span class="explain-idx">${i + 1}.</span><span>${esc(pt)}</span></li>`)
+    .map((pt, i) => `<li><span class="explain-idx">${i + 1}.</span><span>${formatRichText(pt)}</span></li>`)
     .join('');
   return `${leadHTML}<ol class="explain-list">${itemsHTML}</ol>`;
 }
@@ -693,7 +761,12 @@ function chapterLabel(key) {
 function sourceLabel(item) {
   const raw = item.source;
   const text = typeof raw === 'string' ? raw : raw?.pages_en || raw?.pages || '';
-  return text ? `<span class="asrc">课件来源 · ${esc(text)}</span>` : '';
+  const srcSpan = text ? `<span class="asrc">课件来源 · ${esc(text)}</span>` : '';
+  const unitLink = (item.unit_id && KNOWLEDGE_FILE)
+    ? `<a class="unit-backlink" href="${esc(KNOWLEDGE_FILE)}#unit-${esc(item.unit_id)}">回看知识单元 →</a>`
+    : '';
+  if (!srcSpan && !unitLink) return '';
+  return `<div class="asrc-row">${srcSpan}${unitLink}</div>`;
 }
 
 const storageStatus = document.getElementById('storage-status');
@@ -750,7 +823,7 @@ const PART_DEFAULTS = {
   single: ['Single Choice', '单选题'],
   multi:  ['Multiple Choice', '多选题'],
   judge:  ['True or False', '判断题'],
-  terms:  ['Terminology', '术语题'],
+  terms:  ['Fill in the Blank', '填空题'],
   short:  ['Short Answer & Case', '简答 / 案例'],
 };
 const partOrder = ['single', 'multi', 'judge', 'terms', 'short'];
@@ -791,8 +864,8 @@ let visibleItems = [...allItems];
 
 function formatWrongAnswer(item, raw) {
   if (!raw) return '';
-  if (item.kind === 'term') return raw;
-  if (item.data.type === 'judge') return raw === 'T' ? 'True' : raw === 'F' ? 'False' : raw;
+  if (item.kind === 'term' || item.kind === 'short') return raw;
+  if (item.data.type === 'judge') return JUDGE_LABELS[raw] || raw;
   return raw.split('').join(', ');
 }
 
@@ -847,17 +920,21 @@ function questionAnswerHTML(q) {
   if (q.type === 'short') {
     return `<div class="akey">参考答案</div>${formatExplainHTML(q.answer)}${q.explain ? `<div class="explain-lead">采分与解析：</div>${formatExplainHTML(q.explain)}` : ''}${sourceLabel(q)}`;
   }
-  let keytext = q.answer.split('').map(c => c === 'T' ? 'True' : c === 'F' ? 'False' : c).join(', ');
-  if (q.type === 'single') keytext = q.answer + '. ' + q.options['ABCD'.indexOf(q.answer)];
-  return `<div class="akey">Answer: ${esc(keytext)}</div>${formatExplainHTML(q.explain)}${sourceLabel(q)}`;
+  let keytext = q.answer.split('').map(c => JUDGE_LABELS[c] || c).join(', ');
+  if (q.type === 'single') {
+    const idx = LETTERS.indexOf(q.answer);
+    keytext = idx >= 0 && q.options[idx] !== undefined ? `${q.answer}. ${q.options[idx]}` : q.answer;
+  }
+  const ansPrefix = EXAM_LANG === 'zh' ? '参考答案：' : 'Answer: ';
+  return `<div class="akey">${ansPrefix}${formatRichText(keytext)}</div>${formatExplainHTML(q.explain)}${sourceLabel(q)}`;
 }
 
 function termAnswerHTML(t) {
-  const variants = (t.acceptable && t.acceptable.length) ? t.acceptable.join('、') : '同标准译名';
+  const variants = (t.acceptable && t.acceptable.length) ? t.acceptable.join('、') : '同标准答案';
   const pitfallHTML = t.pitfall
-    ? (t.pitfall.includes('；') ? `<div class="explain-lead">易混提醒：</div>${formatExplainHTML(t.pitfall)}` : `<div class="acn">易混提醒：${esc(t.pitfall)}</div>`)
+    ? (t.pitfall.includes('；') ? `<div class="explain-lead">易混提醒：</div>${formatExplainHTML(t.pitfall)}` : `<div class="acn">易混提醒：${formatRichText(t.pitfall)}</div>`)
     : '';
-  return `<div class="akey">${esc(t.answer)}</div><div class="acn">可接受译法：${esc(variants)}</div>${pitfallHTML}${sourceLabel(t)}`;
+  return `<div class="akey">${formatRichText(t.answer)}</div><div class="acn">可接受表述：${esc(variants)}</div>${pitfallHTML}${sourceLabel(t)}`;
 }
 
 function makeCardHeader(item, interactive) {
@@ -940,15 +1017,15 @@ for (const part of activeParts) {
     } else {
       const q = item.data;
       art.className = 'item'; art.dataset.type = q.type;
-      let bodyHTML = `${makeCardHeader(item, true)}<p class="stem"><span class="num">${item.num}.</span><span class="stem-text">${esc(q.stem)}</span></p>`;
+      let bodyHTML = `${makeCardHeader(item, true)}<p class="stem"><span class="num">${item.num}.</span><span class="stem-text">${formatRichText(q.stem)}</span></p>`;
       if (q.type === 'judge') {
-        bodyHTML += `<fieldset class="judgebox"><legend class="sr-only">Choose True or False</legend><label class="judge-opt" data-val="T"><input type="radio" name="ans-${q.id}" value="T">True</label><label class="judge-opt" data-val="F"><input type="radio" name="ans-${q.id}" value="F">False</label></fieldset>`;
+        bodyHTML += `<fieldset class="judgebox"><legend class="sr-only">Choose True or False</legend><label class="judge-opt" data-val="T"><input type="radio" name="ans-${q.id}" value="T">${esc(JUDGE_LABELS.T)}</label><label class="judge-opt" data-val="F"><input type="radio" name="ans-${q.id}" value="F">${esc(JUDGE_LABELS.F)}</label></fieldset>`;
       } else if (q.type === 'short') {
         bodyHTML += `<textarea class="short-area" id="short-${q.id}" placeholder="先写下你的答题要点，再点击「查看参考答案」核对…"></textarea>`;
       } else {
         const optsHTML = q.options.map((t, i) => {
-          const lt = 'ABCD'[i];
-          return `<label class="opt" data-letter="${lt}"><input type="${q.type === 'single' ? 'radio' : 'checkbox'}" name="ans-${q.id}" value="${lt}"><span class="lt">${lt}</span><span class="ot">${esc(t)}</span></label>`;
+          const lt = LETTERS[i];
+          return `<label class="opt" data-letter="${lt}"><input type="${q.type === 'single' ? 'radio' : 'checkbox'}" name="ans-${q.id}" value="${lt}"><span class="lt">${lt}</span><span class="ot">${formatRichText(t)}</span></label>`;
         }).join('');
         bodyHTML += `<div class="opts" role="group">${optsHTML}</div>`;
       }
@@ -975,8 +1052,8 @@ for (const part of activeParts) {
 
       const rArt = document.createElement('article');
       rArt.className = 'item'; rArt.dataset.id = q.id;
-      const opts = (q.type === 'single' || q.type === 'multi') ? `<p class="opt-small">${q.options.map((v, i) => 'ABCD'[i] + '. ' + esc(v)).join('　')}</p>` : '';
-      rArt.innerHTML = `${makeCardHeader(item, false)}<p class="stem"><span class="num">${item.num}.</span><span class="stem-text">${esc(q.stem)}</span></p>${opts}<div class="answer">${questionAnswerHTML(q)}</div>`;
+      const opts = (q.type === 'single' || q.type === 'multi') ? `<p class="opt-small">${q.options.map((v, i) => LETTERS[i] + '. ' + formatRichText(v)).join('　')}</p>` : '';
+      rArt.innerHTML = `${makeCardHeader(item, false)}<p class="stem"><span class="num">${item.num}.</span><span class="stem-text">${formatRichText(q.stem)}</span></p>${opts}<div class="answer">${questionAnswerHTML(q)}</div>`;
       rSec.appendChild(rArt); reviewRefs.set(q.id, rArt);
     }
   }
@@ -1052,8 +1129,28 @@ function checkQuestion(item) {
   if (ref.locked) { ref.answerEl.hidden = false; return ref.checkedState === 'ok'; }
   if (item.kind === 'short') {
     ref.answerEl.hidden = false;
-    ref.answerEl.innerHTML = questionAnswerHTML(q);
+    ref.answerEl.innerHTML = questionAnswerHTML(q)
+      + `<div class="self-grade-row">`
+      + `<span class="self-grade-label">对照采分点自评：</span>`
+      + `<button type="button" class="btn sm grade-ok self-grade-ok">✓ 已掌握</button>`
+      + `<button type="button" class="btn sm grade-bad self-grade-bad">× 未掌握，记入错题</button>`
+      + `<span class="self-grade-status" role="status"></span>`
+      + `</div>`;
+    const okBtn = ref.answerEl.querySelector('.self-grade-ok');
+    const badBtn = ref.answerEl.querySelector('.self-grade-bad');
+    const statusEl = ref.answerEl.querySelector('.self-grade-status');
+    const applySelfGrade = (passed) => {
+      okBtn.disabled = true; badBtn.disabled = true;
+      updateMistakes(item, passed ? '自评已掌握' : '自评未掌握', passed);
+      ref.checkedState = passed ? 'ok' : 'bad';
+      updateNavTile(item);
+      statusEl.className = 'self-grade-status ' + (passed ? 'ok' : 'bad');
+      statusEl.textContent = passed ? '✓ 已记为掌握' : '✗ 已记入错题本';
+    };
+    okBtn.addEventListener('click', () => applySelfGrade(true));
+    badBtn.addEventListener('click', () => applySelfGrade(false));
     lockCard(ref); updateProgressLine();
+    window.__renderMath && window.__renderMath(ref.answerEl);
     return false;
   }
   const got = choose(q); const ok = got === q.answer;
@@ -1083,6 +1180,7 @@ function checkQuestion(item) {
   ref.answerEl.hidden = false;
   ref.answerEl.innerHTML = `<div class="afb-row"><span class="afb ${ok ? 'ok' : got ? 'bad' : ''}">${result}${details ? ' · ' + details : ''}</span>${prevNote}</div>${questionAnswerHTML(q)}`;
   lockCard(ref); updateProgressLine();
+  window.__renderMath && window.__renderMath(ref.answerEl);
   return ok;
 }
 

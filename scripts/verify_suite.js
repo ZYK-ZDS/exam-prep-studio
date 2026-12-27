@@ -91,20 +91,23 @@ function testQuiz(fpath) {
 
           assert(document.documentElement.scrollWidth <= document.documentElement.clientWidth, 'horizontal overflow');
 
-          // Reject leaked source meta-references inside question stems or options
+          // Reject leaked source meta-references inside question stems, options, or explanations
           const metaRefRe = /(根据|按照|依据|在).{0,6}(ppt|课件|讲义|原始资料|资料|幻灯片)|(ppt|课件|讲义|原始资料|幻灯片)\s*(中|里|提到|指出|所述)|\b(according\s+to|in|from|as\s+(?:mentioned|stated|shown|discussed)\s+in)\s+(?:the\s+)?(?:(?:lecture|course|class|source)\s+)?(?:ppt|slides?|handouts?|notes?|materials?)\b/i;
           for (const q of (d.questions || [])) {
             assert(!metaRefRe.test(q.stem || ''), 'meta-reference leaked in stem of ' + q.id);
+            assert(!metaRefRe.test(q.explain || ''), 'meta-reference leaked in explain of ' + q.id);
             for (const opt of (q.options || [])) {
               assert(!metaRefRe.test(opt || ''), 'meta-reference leaked in option of ' + q.id);
             }
           }
 
           const objQs = (d.questions || []).filter(q => q.type !== 'short');
+          const shortQs = (d.questions || []).filter(q => q.type === 'short');
           const firstQ = objQs[0];
           const secondQ = objQs[1];
+          const firstShort = shortQs[0];
           const firstT = (d.terms || [])[0];
-          assert(firstQ || firstT, 'quiz has no gradable items');
+          assert(firstQ || firstT || firstShort, 'quiz has no items');
 
           let expectedMistakes = 0;
           if (firstQ) {
@@ -140,9 +143,20 @@ function testQuiz(fpath) {
             expectedMistakes++;
           }
 
+          if (firstShort) {
+            // Reveal short-answer rubric and self-grade as missed -> enters mistakes
+            document.querySelector('#ask-' + firstShort.id + ' .check-btn').click();
+            const badBtn = document.querySelector('#ask-' + firstShort.id + ' .self-grade-bad');
+            assert(Boolean(badBtn), 'short answer should render self-grade buttons');
+            badBtn.click();
+            assert(Boolean(z.getProgress().mistakes[firstShort.id]), 'short self-grade bad must enter mistakes');
+            assert(badBtn.disabled === true, 'self-grade button must lock after click');
+            expectedMistakes++;
+          }
+
           assert(Object.keys(z.getProgress().mistakes).length === expectedMistakes, 'mistake count mismatch');
 
-          // Enter mistakes mode & verify 2-round mastery on firstQ (or firstT)
+          // Enter mistakes mode & verify 2-round mastery on firstQ (or firstT) and firstShort
           document.querySelector('.mode-btn[data-mode="mistakes"]').click();
           const targetId = firstQ ? firstQ.id : firstT.id;
           const answerRight = () => {
@@ -159,15 +173,24 @@ function testQuiz(fpath) {
             }
             document.querySelector('#ask-' + targetId + ' .check-btn').click();
           };
+          const shortPass = () => {
+            if (!firstShort) return;
+            document.querySelector('#ask-' + firstShort.id + ' .check-btn').click();
+            document.querySelector('#ask-' + firstShort.id + ' .self-grade-ok').click();
+          };
 
           // Round 1 right -> 1/2
           answerRight();
+          shortPass();
           assert(z.getProgress().mistakes[targetId]?.correctRounds === 1, 'Round 1 right should set 1/2');
+          if (firstShort) assert(z.getProgress().mistakes[firstShort.id]?.correctRounds === 1, 'Short Round 1 pass should set 1/2');
           // Next round -> unlocks & Round 2 right -> graduates
           document.getElementById('next-round').click();
           assert(z.getProgress().round === 2, 'round should be 2');
           answerRight();
+          shortPass();
           assert(!z.getProgress().mistakes[targetId], 'Round 2 right should graduate mistake');
+          if (firstShort) assert(!z.getProgress().mistakes[firstShort.id], 'Short Round 2 pass should graduate mistake');
 
           // Full-score grading check in all mode
           document.querySelector('.mode-btn[data-mode="all"]').click();

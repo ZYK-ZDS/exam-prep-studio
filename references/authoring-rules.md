@@ -45,6 +45,20 @@
 - **Multiple-choice rigor**: Every `multi` question must have 2–3 correct
   answers and at least 1 plausible distractor; answers are sorted uppercase
   letters (e.g., `"ABD"`).
+- **Knowledge Unit depth (no shallow bullet dumps)**:
+  - Structure each knowledge unit as: **one-line conclusion (`tldr`) →
+    mechanism / why & how (`points`) → comparison table (`table`, whenever two
+    concepts are easily confused) → exam pitfall (`pitfall`) → collapsible
+    self-check (`self_check`)**.
+  - Never write vague one-liner definitions without explaining *how* the rule
+    works or *where* students get tripped up.
+- **Formatting code & formulas**:
+  - Wrap inline identifiers/commands in backticks (`` `O(n log n)` ``) and
+    multi-line snippets in fenced code blocks (```` ```python ... ``` ````) —
+    both render cleanly 100% offline with zero dependencies.
+  - For formula-heavy STEM/finance courses, write standard LaTeX (`$...$` /
+    `$$...$$`) and set `"math": true` in `suite.json` (renders via KaTeX when
+    online and degrades cleanly to readable plain text offline).
 - **Language hygiene (`en-zh` / `en` exams)**: In English-exam mode, keep
   `stem` and `options` 100% English (zero stray CJK characters or full-width
   punctuation). Explanations (`explain`) and study notes may be in
@@ -53,6 +67,8 @@
   `；` between distinct points (and a shared `：` lead-in when listing parallel
   items). The renderer automatically formats multi-point explanations into
   numbered lines (`1.`, `2.`, `3.`).
+- **Pre-build automated validation**: Run `scripts/validate_suite.py` (also
+  enforced automatically by `build_study_suite.py`) before delivering.
 
 ---
 
@@ -62,6 +78,8 @@
 {
   "course_title": "Course Name",
   "course_eyebrow": "COURSE CODE · FINAL REVIEW",
+  "lang": "en-zh",
+  "math": false,
   "theme_key": "exam-prep-theme-v1",
   "chapters": [
     "Chapter 1 Title",
@@ -152,6 +170,7 @@
     {
       "id": "s1q01",
       "chapter_no": 1,
+      "unit_id": "u1-1",
       "type": "single",
       "points": 1,
       "stem": "Self-contained exam question stem (never mention PPT/slides)",
