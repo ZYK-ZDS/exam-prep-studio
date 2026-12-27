@@ -142,10 +142,9 @@ python3 scripts/extract_materials.py "/path/to/course_slides" --out ".work/extra
 
 ---
 
-## 致谢与灵感
+## 设计灵感
 
-- 分层提取、知识骨架、认知层级与基于真实误解的干扰项设计借鉴了 [WUBING2023/ExamPass-Assistant](https://github.com/WUBING2023/ExamPass-Assistant)。
-- 极简黑白灰与冯·雷斯托夫色彩克制设计受 [gaurimenon.com](https://www.gaurimenon.com/#design/this-portfolio) 启发。
+极简黑白灰与冯·雷斯托夫色彩克制设计受 [gaurimenon.com](https://www.gaurimenon.com/#design/this-portfolio) 启发。
 
 ## License
 
