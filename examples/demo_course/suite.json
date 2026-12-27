@@ -24,20 +24,9 @@
       "short": "模拟卷 1",
       "eyebrow": "FINAL REVIEW · SET 01",
       "title": "期末模拟卷 · 第 1 套",
-      "subtitle": "单选 2 · 多选 1 · 判断 2 · 术语 2 · 简答 1（示例演示卷）",
+      "subtitle": "单选 2 · 多选 1 · 判断 2 · 简答 1（示例演示卷）",
       "storage_key": "exam-prep-demo-set1-mistakes-v1",
       "data_file": "set1.json"
-    },
-    {
-      "key": "terms",
-      "kind": "terms",
-      "file": "terminology.html",
-      "short": "核心术语",
-      "eyebrow": "TERMINOLOGY DRILL",
-      "title": "全章节核心术语",
-      "subtitle": "中英专业术语默写与两轮间隔错题复习",
-      "storage_key": "exam-prep-demo-terms-mistakes-v1",
-      "data_file": "terms.json"
     }
   ]
 }

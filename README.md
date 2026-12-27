@@ -7,7 +7,7 @@
 
 ## 核心特色
 
-- **按需访谈，不强行堆料**：先确认考试语言（中文 / 全英 / 英题中解）、真实考纲题型与需要的产物（知识单元 / 多套交互刷题卷 / 术语默写库），只生成你真正会刷的内容。
+- **按需访谈，不强行堆料**：先确认考试语言（中文 / 全英 / 英题中解）、真实考纲题型与需要的产物（知识单元 / 多套交互刷题卷），只生成你真正会刷的内容。
 - **课件页码严格溯源**：自带零额外依赖的 `PPTX / DOCX / MD`（及 `PyMuPDF / pypdf` 驱动的 `PDF`）分页提取脚本，所有知识点与答案解析均标注真实课件出处。
 - **两轮间隔错题复习（Spaced Mistake Review）**：
   - 答错自动收录进错题本，支持手动 `+ 错题` / `移出`；
@@ -31,7 +31,7 @@ exam-prep-studio/
 │   └── design-system.md          # 极简黑白灰 UI 与交互规范
 ├── scripts/
 │   ├── extract_materials.py      # PPTX / DOCX / PDF / MD 分页提取脚本
-│   ├── build_study_suite.py      # 统一离线 HTML 生成器（知识单元 / 刷题卷 / 术语库）
+│   ├── build_study_suite.py      # 统一离线 HTML 生成器（知识单元 / 刷题卷）
 │   └── verify_suite.js           # 无头 Chrome 端到端自动化 QA 脚本
 └── examples/
     └── demo_course/              # 2 章精简脱敏示例 JSON（可直接一键跑通）
@@ -59,7 +59,7 @@ git clone https://github.com/<your-username>/exam-prep-studio.git ~/.claude/skil
 ### 2. 直接本地试跑 Demo
 
 ```bash
-# 生成示例套件（知识单元 + 模拟卷 + 核心术语）
+# 生成示例套件（知识单元 + 模拟卷）
 python3 scripts/build_study_suite.py examples/demo_course/suite.json --out examples/demo_course/dist
 
 # 运行无头 Chrome 端到端浏览器 QA（可选，需本机已安装 Chrome/Chromium）

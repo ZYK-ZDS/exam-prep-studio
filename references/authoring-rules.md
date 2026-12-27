@@ -2,8 +2,8 @@
 
 ## 1. Content Quality Redlines
 
-- **Ground every fact in extracted slides**: Every knowledge unit, question,
-  and term must carry a real `source` referencing actual slide/page numbers
+- **Ground every fact in extracted slides**: Every knowledge unit and question
+  must carry a real `source` referencing actual slide/page numbers
   from `extract_materials.py`. Never invent citations beyond the document's
   page count.
 - **Balanced choice distributions**:
@@ -16,7 +16,7 @@
   letters (e.g., `"ABD"`).
 - **Language hygiene (`en-zh` / `en` exams)**: In English-exam mode, keep
   `stem` and `options` 100% English (zero stray CJK characters or full-width
-  punctuation). Explanations (`explain`) and terminology `pitfall` may be in
+  punctuation). Explanations (`explain`) and study notes may be in
   Chinese with key English terms noted in parentheses.
 - **Multi-point explanation clarity**: Write explanations cleanly using `。` or
   `；` between distinct points (and a shared `：` lead-in when listing parallel
@@ -54,20 +54,9 @@
       "short": "第 1 套",
       "eyebrow": "FINAL REVIEW · SET 01",
       "title": "期末复习卷 · 第 1 套",
-      "subtitle": "单选 · 多选 · 判断 · 术语 · 简答",
+      "subtitle": "单选 · 多选 · 判断 · 简答",
       "storage_key": "course-slug-set1-mistakes-v1",
       "data_file": "set1.json"
-    },
-    {
-      "key": "terms",
-      "kind": "terms",
-      "file": "terminology.html",
-      "short": "核心术语",
-      "eyebrow": "TERMINOLOGY DRILL",
-      "title": "全章节核心术语",
-      "subtitle": "按章默写与两轮间隔错题复习",
-      "storage_key": "course-slug-terms-mistakes-v1",
-      "data_file": "terms.json"
     }
   ]
 }
@@ -190,22 +179,3 @@
 Any unused section (`single`, `multi`, `judge`, `terms`, `short`) may be empty
 or omitted; the builder automatically hides unused parts and recalculates total
 points dynamically.
-
----
-
-## 5. Terminology Deck (`terms.json`) Schema
-
-```json
-[
-  {
-    "id": 1,
-    "chapter": 1,
-    "prompt": "correspondent bank",
-    "answer": "代理行",
-    "variants": ["代理银行"],
-    "note": "可选易混提醒",
-    "source": "第1章第21页",
-    "sets": [1]
-  }
-]
-```

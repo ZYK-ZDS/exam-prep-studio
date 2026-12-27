@@ -7,7 +7,6 @@
  *  - Quiz pages: dynamic grading, post-check input locking, clear-feedback
  *    does not unlock, 2-round spaced mistake review (0/2 -> 1/2 -> same-round
  *    guard -> Round 2 graduate -> miss reset), reload persistence, answer-key sync
- *  - Terms pages: 2-round mistake review + locking + empty cleared state
  *  - Knowledge pages: search filter, priority filter, collapsible self-checks
  *  - Layout: zero horizontal overflow at desktop width
  *
@@ -202,39 +201,6 @@ function testQuiz(fpath) {
   }
 }
 
-function testTerms(fpath) {
-  const ud = path.join(os.tmpdir(), 'eps-ud-t-' + process.pid + '-' + Math.random().toString(36).slice(2));
-  fs.rmSync(ud, { recursive: true, force: true });
-  try {
-    return runDomCheck(fpath, ud, `
-      window.addEventListener('load', () => {
-        const out = document.createElement('pre'); out.id = 'qa-out';
-        try {
-          localStorage.clear();
-          const errors = [...window.__qaPageErrors];
-          const assert = (c, m) => { if (!c) errors.push(m); };
-          assert(document.documentElement.scrollWidth <= document.documentElement.clientWidth, 'horizontal overflow');
-          const first = document.querySelector('#practice .term');
-          const tid = first.dataset.term;
-          const inp = document.getElementById('term-' + tid);
-          inp.value = '__WRONG__';
-          first.querySelector('.check-btn').click();
-          assert(inp.disabled === true, 'term input must lock');
-          assert(document.getElementById('badge-mistakes').textContent === '1', 'expected 1 mistake');
-          document.querySelector('.mode-btn[data-mode="mistakes"]').click();
-          assert(document.querySelectorAll('#practice .term:not([hidden])').length === 1, 'expected 1 mistake card');
-          out.textContent = JSON.stringify({ ok: errors.length === 0, errors });
-        } catch (e) {
-          out.textContent = JSON.stringify({ ok: false, stack: e.stack });
-        }
-        document.body.append(out);
-      });
-    `);
-  } finally {
-    fs.rmSync(ud, { recursive: true, force: true });
-  }
-}
-
 function testKnowledge(fpath) {
   const ud = path.join(os.tmpdir(), 'eps-ud-k-' + process.pid + '-' + Math.random().toString(36).slice(2));
   fs.rmSync(ud, { recursive: true, force: true });
@@ -282,9 +248,6 @@ for (const f of htmlFiles) {
   if (src.includes('data-page-kind="quiz"')) {
     kind = 'quiz';
     res = testQuiz(full);
-  } else if (src.includes('data-page-kind="terms"')) {
-    kind = 'terms';
-    res = testTerms(full);
   } else if (src.includes('data-page-kind="knowledge"')) {
     kind = 'knowledge';
     res = testKnowledge(full);

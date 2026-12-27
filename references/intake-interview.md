@@ -25,12 +25,9 @@ concise turn. Never generate unrequested modules or guess exam question types.
      - Single Choice (`single`)
      - Multiple Choice (`multi`)
      - True / False (`judge`)
-     - Terminology Translation / Recall (`terms`)
+     - Short Text / Fill-in (`terms`, optional)
      - Short Answer / Practical Case (`short`, self-graded with revealable
        reference rubric)
-   - **All-Chapter Terminology Drill (`terms`)**: Consolidated key-term recall
-     deck across all chapters (especially valuable for bilingual/law/finance/med
-     courses).
 
 4. **Output Directory**
    - Default: `<course_dir>/study_suite/` (never overwrite raw lecture files).
@@ -40,5 +37,3 @@ concise turn. Never generate unrequested modules or guess exam question types.
 If the user asks you to pick sensible defaults after inspecting their slides:
 - Build **1 Knowledge Units page** + **2 Interactive Quiz Sets** (matching the
   subject's natural question mix).
-- Include **Terminology Drill** only if the course contains substantial
-  specialized bilingual vocabulary.

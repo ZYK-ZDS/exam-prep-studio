@@ -4,10 +4,9 @@ description: >-
   Turn course slides and handouts (PPTX, DOCX, PDF, Markdown) into tailored,
   offline-ready final exam study suites. Starts with a quick user intake
   interview to select exam language, question types, and desired outputs
-  (knowledge units, multi-set interactive quizzes with 2-round spaced mistake
-  review, and terminology drills), then extracts page-grounded source text,
-  builds minimalist single-file HTML pages, and verifies them via automated
-  browser QA.
+  (knowledge units and multi-set interactive quizzes with 2-round spaced
+  mistake review), then extracts page-grounded source text, builds minimalist
+  single-file HTML pages, and verifies them via automated browser QA.
 ---
 
 # Exam Prep Studio
@@ -65,10 +64,8 @@ multiple-choice or short checklist) to confirm:
    - **Knowledge Units (`knowledge`)**: High-yield concepts, mechanisms,
      comparison tables, pitfalls, and collapsible self-check Q&A per chapter.
    - **Interactive Quiz Sets (`quiz`)**: 1 to N practice papers with chosen
-     question types (Single Choice, Multiple Choice, True/False, Terminology,
-     Short Answer / Case Study).
-   - **Terminology Drill (`terms`)**: Consolidated bilingual/key-term recall
-     deck across all chapters (optional).
+     question types (Single Choice, Multiple Choice, True/False, Fill-in /
+     Translation, Short Answer / Case Study).
 4. **Reference Past Paper / Syllabus** (optional): If provided, mirror its
    exact section structure, point weights, and question style.
 
@@ -81,7 +78,6 @@ redlines:
 - Write only the JSON files corresponding to the user's chosen modules:
   - `knowledge_units.json` (if Knowledge Units selected)
   - `set1.json`, `set2.json`, ... (if Quiz Sets selected)
-  - `terms.json` (if Terminology Drill selected)
   - `suite.json` (manifest linking the chosen modules into one topbar suite)
 - Validate JSON syntax and verify zero schema/quality violations (balanced
   answer letters, no `all of the above`, verified page numbers, no stray CJK

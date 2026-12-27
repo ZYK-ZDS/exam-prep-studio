@@ -3,8 +3,7 @@
     "single": "Part I · Single Choice",
     "multi": "Part II · Multiple Choice",
     "judge": "Part III · True or False",
-    "terms": "Part IV · Terminology",
-    "short": "Part V · Short Answer"
+    "short": "Part IV · Short Answer"
   },
   "questions": [
     {
@@ -84,26 +83,6 @@
       "answer": "NPV accounts for the time value of money using a risk-adjusted discount rate; NPV considers all cash flows over the entire project life rather than ignoring cash flows after the cutoff date.",
       "explain": "核心采分点：回收期法忽略货币时间价值（静态回收期）；回收期法完全舍弃回收期之后的现金流；回收期截止年限缺乏客观标准，而 NPV 与股东财富最大化直接一致。",
       "source": "第2章第14–16页"
-    }
-  ],
-  "terms": [
-    {
-      "id": "dt-01",
-      "chapter_no": 1,
-      "prompt": "effective annual rate (EAR)",
-      "answer": "有效年利率",
-      "acceptable": ["实际年利率"],
-      "pitfall": "区分有效年利率（考虑年内复利）与名义年利率（APR，仅作报价口径）。",
-      "source": "第1章第8页"
-    },
-    {
-      "id": "dt-02",
-      "chapter_no": 2,
-      "prompt": "net present value (NPV)",
-      "answer": "净现值",
-      "acceptable": [],
-      "pitfall": "净现值是未来现金流现值减去初始投资后的净额，不是未扣成本的现值总额。",
-      "source": "第2章第15页"
     }
   ]
 }
