@@ -53,6 +53,7 @@ function runDomCheck(htmlPath, userDataDir, injectedScript) {
       CHROME,
       [
         '--headless=new', '--disable-gpu', '--no-first-run',
+        ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
         '--user-data-dir=' + userDataDir,
         '--window-size=1360,1080',
         '--virtual-time-budget=2500',

@@ -10,11 +10,45 @@
 </p>
 
 <p align="center">
+  <strong>中文</strong> · <a href="README_EN.md">English</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ZYK-ZDS/exam-prep-studio/actions/workflows/ci.yml"><img src="https://github.com/ZYK-ZDS/exam-prep-studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://zyk-zds.github.io/exam-prep-studio/"><img src="https://img.shields.io/badge/Live_Demo-Try_Online-15803d?style=flat-square" alt="Live Demo"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-111111?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/HTML-100%25_Offline-111111?style=flat-square" alt="100% Offline HTML">
-  <img src="https://img.shields.io/badge/Dependencies-Python_Stdlib-111111?style=flat-square" alt="Python Stdlib">
-  <img src="https://img.shields.io/badge/QA-Headless_Chrome-15803d?style=flat-square" alt="Headless Chrome QA">
 </p>
+
+---
+
+## 在线体验（Live Demo）
+
+无需克隆仓库，直接点开即可在浏览器里试刷离线示例套件：
+
+- 📝 **[交互刷题卷 Demo（模拟卷 · 第 1 套）](https://zyk-zds.github.io/exam-prep-studio/quiz_set1.html)** — 体验查答案后自动锁定、两轮错题复盘、右侧题目导航与明暗主题切换
+- 📖 **[核心知识单元精讲 Demo](https://zyk-zds.github.io/exam-prep-studio/knowledge_units.html)** — 体验按章节检索、重要度筛选、易混对比表与折叠自测
+
+### 真实界面预览
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/preview_quiz_light.png" alt="交互刷题页 — Light Mode" width="100%"><br>
+      <sub><b>交互刷题页（Light）</b>：查答案即锁定 · 序号换行解析 · 考点回跳 · 右侧无框导航</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/preview_quiz_dark.png" alt="交互刷题页 — Dark Mode" width="100%"><br>
+      <sub><b>交互刷题页（Dark）</b>：深色阅读低疲劳 · 仅语义处着色的冯·雷斯托夫克制设计</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <img src="assets/preview_knowledge.png" alt="核心知识单元精讲页" width="100%"><br>
+      <sub><b>核心知识单元精讲页</b>：一句话结论 → 核心要点 → 易混提醒 → 折叠自测问答 → 实时全文搜索</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -70,34 +104,11 @@
 
 ---
 
-## 仓库结构
-
-```text
-exam-prep-studio/
-├── SKILL.md                      # 标准 Skill 入口（Agent 自动发现与读取）
-├── README.md                     # 本说明文档
-├── assets/
-│   └── cover.jpg                 # 仓库封面图
-├── references/
-│   ├── intake-interview.md       # 阶段一：按需选题访谈清单 + 学科题型建议
-│   ├── authoring-rules.md        # 阶段二：命题硬红线与 JSON Schema
-│   └── design-system.md          # 极简黑白灰 UI 与交互规范
-├── scripts/
-│   ├── extract_materials.py      # PPTX / DOCX / PDF / MD 分页提取脚本
-│   ├── validate_suite.py         # 构建前内容质量与红线体检脚本
-│   ├── build_study_suite.py      # 统一离线 HTML 生成器（知识单元 / 刷题卷）
-│   └── verify_suite.js           # 无头 Chrome 端到端自动化 QA 脚本
-└── examples/
-    └── demo_course/              # 2 章脱敏示例 JSON 与可直接打开的成品 HTML
-```
-
----
-
 ## 快速开始
 
 ### 1. 安装为本地 Skill
 
-将本仓库克隆到对应 Agent 的全局 Skills 目录即可自动启用：
+将本仓库克隆到对应 Agent 的全局 Skills 目录即可自动发现：
 
 ```bash
 # Antigravity
@@ -110,34 +121,62 @@ git clone https://github.com/ZYK-ZDS/exam-prep-studio.git ~/.claude/skills/exam-
 git clone https://github.com/ZYK-ZDS/exam-prep-studio.git ~/.codex/skills/exam-prep-studio
 ```
 
-安装后直接在对话里把课程目录发给 Agent 即可：
+### 2. 日常对话触发示例
 
-> 「用 exam-prep-studio 帮我准备 `/path/to/我的课程目录` 的期末复习」
+安装后，直接把本地课程文件夹发给 Agent 即可，例如：
 
-### 2. 本地试跑示例套件
+- **全套按需定制**：
+  > 「用 exam-prep-studio 帮我准备 `/Users/me/课程/公司金融` 的期末复习，先看看课件有哪些章节，再问我要做什么。」
+- **按往年真题 1:1 复刻刷题卷**：
+  > 「用 exam-prep-studio 照着目录里的往年真题结构和分值，结合课件给我出 2 套英题中解的模拟卷，不需要知识单元。」
+- **理工/编程课带公式与代码**：
+  > 「用 exam-prep-studio 把 `/Users/me/课程/算法设计` 整理成 1 份核心知识单元 + 1 套含代码阅读和复杂度分析的中文刷题卷，开启公式渲染。」
+
+### 3. 本地试跑 Demo 与测试
+
+依赖要求：Python 3.10+（核心脚本零第三方依赖）；如需解析 PDF 课件，执行 `pip install -r requirements.txt`；如需运行浏览器 QA，需本机已安装 Node.js 与 Chrome / Chromium。
 
 ```bash
 git clone https://github.com/ZYK-ZDS/exam-prep-studio.git
 cd exam-prep-studio
 
-# 1) 校验示例 JSON 质量红线
+# 1) 运行 Python 单元测试
+python3 -m unittest discover -s tests -v
+
+# 2) 校验示例 JSON 质量红线
 python3 scripts/validate_suite.py examples/demo_course/suite.json
 
-# 2) 构建离线 HTML（知识单元 + 模拟卷）
+# 3) 构建离线 HTML（知识单元 + 模拟卷）
 python3 scripts/build_study_suite.py examples/demo_course/suite.json --out examples/demo_course/dist
 
-# 3) 运行无头 Chrome 端到端自动化 QA（需本机安装 Chrome / Chromium）
+# 4) 运行无头 Chrome 端到端自动化 QA
 node scripts/verify_suite.js examples/demo_course/dist
 ```
 
-用浏览器直接双击打开 `examples/demo_course/dist/knowledge_units.html` 或 `quiz_set1.html` 即可离线体验。
+---
 
-### 3. 提取你自己的课件
+## 仓库结构
 
-```bash
-# PPTX / DOCX / MD / TXT 零额外依赖；PDF 需安装 pymupdf 或 pypdf
-pip install pymupdf
-python3 scripts/extract_materials.py "/path/to/course_slides" --out ".work/extracted"
+```text
+exam-prep-studio/
+├── SKILL.md                      # 标准 Skill 入口（Agent 自动发现与读取）
+├── README.md                     # 中文说明文档
+├── README_EN.md                  # English documentation
+├── requirements.txt              # 可选 PDF 提取依赖（核心流程零额外依赖）
+├── assets/                       # 封面图与真实界面截图
+├── references/
+│   ├── intake-interview.md       # 阶段一：按需选题访谈清单 + 学科题型建议
+│   ├── authoring-rules.md        # 阶段二：命题硬红线与 JSON Schema
+│   └── design-system.md          # 极简黑白灰 UI 与交互规范
+├── scripts/
+│   ├── extract_materials.py      # PPTX / DOCX / PDF / MD 分页提取脚本
+│   ├── validate_suite.py         # 构建前内容质量与红线体检脚本
+│   ├── build_study_suite.py      # 统一离线 HTML 生成器（知识单元 / 刷题卷）
+│   └── verify_suite.js           # 无头 Chrome 端到端自动化 QA 脚本
+├── tests/
+│   └── test_suite.py             # 提取器、红线校验器与构建器单元测试
+└── examples/
+    └── demo_course/              # 2 章脱敏示例 JSON 与成品 HTML
 ```
 
 ---

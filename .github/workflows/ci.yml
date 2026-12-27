@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate demo suite JSON
+        run: python3 scripts/validate_suite.py examples/demo_course/suite.json
+
+      - name: Build demo HTML suite
+        run: python3 scripts/build_study_suite.py examples/demo_course/suite.json --out /tmp/demo_dist
+
+      - name: Run headless Chrome end-to-end QA
+        run: node scripts/verify_suite.js /tmp/demo_dist

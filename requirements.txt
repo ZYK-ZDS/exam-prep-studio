@@ -1,0 +1,5 @@
+# Core scripts (extract_materials.py for PPTX/DOCX/MD/TXT, validate_suite.py,
+# and build_study_suite.py) use Python 3.10+ standard library only (zero deps).
+#
+# Install this optional dependency only if you need to extract PDF slides/handouts:
+pymupdf>=1.24.0
