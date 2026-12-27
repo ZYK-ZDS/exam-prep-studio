@@ -91,6 +91,15 @@ function testQuiz(fpath) {
 
           assert(document.documentElement.scrollWidth <= document.documentElement.clientWidth, 'horizontal overflow');
 
+          // Reject leaked source meta-references inside question stems or options
+          const metaRefRe = /(根据|按照|依据|在).{0,6}(ppt|课件|讲义|原始资料|资料|幻灯片)|(ppt|课件|讲义|原始资料|幻灯片)\s*(中|里|提到|指出|所述)|\b(according\s+to|in|from|as\s+(?:mentioned|stated|shown|discussed)\s+in)\s+(?:the\s+)?(?:(?:lecture|course|class|source)\s+)?(?:ppt|slides?|handouts?|notes?|materials?)\b/i;
+          for (const q of (d.questions || [])) {
+            assert(!metaRefRe.test(q.stem || ''), 'meta-reference leaked in stem of ' + q.id);
+            for (const opt of (q.options || [])) {
+              assert(!metaRefRe.test(opt || ''), 'meta-reference leaked in option of ' + q.id);
+            }
+          }
+
           const objQs = (d.questions || []).filter(q => q.type !== 'short');
           const firstQ = objQs[0];
           const secondQ = objQs[1];

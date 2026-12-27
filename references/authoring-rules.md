@@ -2,15 +2,46 @@
 
 ## 1. Content Quality Redlines
 
-- **Ground every fact in extracted slides**: Every knowledge unit and question
-  must carry a real `source` referencing actual slide/page numbers
-  from `extract_materials.py`. Never invent citations beyond the document's
-  page count.
+- **Ground every fact in extracted materials — NEVER mention the materials in the question**:
+  - Every knowledge unit and question must be strictly grounded in facts,
+    rules, numbers, and formulas from `extract_materials.py`, with exact
+    slide/page citations stored **only** in the structured `source` metadata
+    field (never invent page numbers beyond the document's length).
+  - **Self-contained, exam-native phrasing (Hard Redline)**: Write every
+    question `stem` and `options` as if it came directly from a real
+    university final exam paper. **Strictly forbid** meta-references such as
+    `"根据PPT…"`, `"在PPT/课件/讲义/原始资料中…"`, `"教材第X章指出…"`,
+    `"According to the slides/PPT/handout/lecture notes…"`, or
+    `"As mentioned in Chapter 3…"`.
+  - Keep `explain` domain-native too: explain the subject logic directly
+    instead of writing `"PPT明确指出…"`; the UI already renders the `source`
+    citation badge separately after checking.
+  - **Bad**: `"根据PPT第2章内容，在互斥项目冲突时应优先依据哪项指标决策？"` /
+    `"According to the lecture slides, which rule should be used when NPV and IRR conflict?"`
+  - **Good**: `"在评估两个互斥投资项目且 NPV 与 IRR 排序冲突时，企业应优先依据哪项指标作出决策？"` /
+    `"When evaluating two mutually exclusive projects whose NPV and IRR rankings conflict, which decision rule should a firm follow?"`
+- **Cognitive diversity & misconception-based distractors** *(inspired by
+  evidence-based item authoring)*:
+  - Do not write 100% rote-recall questions. Mix **remember**, **understand**,
+    **apply**, and **analyze** items; key core concepts should include at least
+    one application or scenario/analysis question.
+  - **Three-step distractor workflow**:
+    1. Solve the question yourself first and verify every formula/number step
+       by step.
+    2. Identify 3 realistic student misconceptions on that concept (e.g.,
+       concept confusion, omitted condition, reversed causality, skipped step,
+       wrong scenario).
+    3. Map each distractor to a real misconception — keep all options
+       homogeneous, similar in length, and grammatically parallel (no length
+       leakage, no absurd jokes).
 - **Balanced choice distributions**:
   - Single-choice options must have exactly 4 choices (`A`–`D`), roughly
-    balanced across answer letters, with no 3+ consecutive identical letters.
+    balanced across answer letters (difference ≤ 1 across letters whenever
+    count allows), with no 3+ consecutive identical letters.
+  - Use positive stems whenever possible; if a negative stem is necessary,
+    emphasize the negation clearly (e.g., `以下哪项**不属于**` / `EXCEPT` /
+    `NOT`).
   - Never use lazy options like `"All of the above"` or `"None of the above"`.
-  - Distractors must reflect realistic misconceptions from the course.
 - **Multiple-choice rigor**: Every `multi` question must have 2–3 correct
   answers and at least 1 plausible distractor; answers are sorted uppercase
   letters (e.g., `"ABD"`).
@@ -115,8 +146,7 @@
     "single": "Part I · Single Choice",
     "multi": "Part II · Multiple Choice",
     "judge": "Part III · True or False",
-    "terms": "Part IV · Terminology",
-    "short": "Part V · Short Answer & Case"
+    "short": "Part IV · Short Answer & Case"
   },
   "questions": [
     {
@@ -124,10 +154,10 @@
       "chapter_no": 1,
       "type": "single",
       "points": 1,
-      "stem": "Question stem text",
+      "stem": "Self-contained exam question stem (never mention PPT/slides)",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "answer": "A",
-      "explain": "第一点解释。第二点区分干扰项。",
+      "explain": "第一点解释。第二点区分干扰项对应的常见误解。",
       "source": "第1章第8页"
     },
     {
@@ -135,7 +165,7 @@
       "chapter_no": 1,
       "type": "multi",
       "points": 2,
-      "stem": "Multi-select stem",
+      "stem": "Self-contained multi-select stem",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "answer": "AC",
       "explain": "正确依据一；正确依据二；排除干扰项。",
@@ -146,7 +176,7 @@
       "chapter_no": 1,
       "type": "judge",
       "points": 1,
-      "stem": "True or False statement",
+      "stem": "Self-contained True or False statement",
       "answer": "F",
       "explain": "前半句正确。后半句混淆了两个机制。",
       "source": "第1章第12页"
@@ -161,21 +191,11 @@
       "explain": "采分点一。采分点二。",
       "source": "第2章第18页"
     }
-  ],
-  "terms": [
-    {
-      "id": "t1-01",
-      "chapter_no": 1,
-      "prompt": "negotiable instrument",
-      "answer": "流通票据",
-      "acceptable": ["可转让票据"],
-      "pitfall": "区分流通票据与一般合同凭证。",
-      "source": "第2章第3页"
-    }
   ]
 }
 ```
 
-Any unused section (`single`, `multi`, `judge`, `terms`, `short`) may be empty
-or omitted; the builder automatically hides unused parts and recalculates total
-points dynamically.
+Any unused section (`single`, `multi`, `judge`, `short`) may be empty or
+omitted; the builder automatically hides unused parts and recalculates total
+points dynamically. (If a course explicitly needs short fill-in questions inside
+a quiz, an optional `"terms"` array with `{id, chapter_no, prompt, answer, acceptable, pitfall, source}` is also supported.)

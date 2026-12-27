@@ -22,9 +22,16 @@ design system.
 1. **User chooses first, agent builds to fit**: Never assume question types,
    exam language, or artifact count. Always run the brief intake interview
    before authoring content.
-2. **Strict source grounding**: Every definition, number, comparison, and
-   explanation must come from extracted course materials with real slide/page
-   citations. Never fabricate facts outside the provided files.
+2. **Source-grounded, exam-native phrasing**:
+   - Every definition, number, formula, comparison, and explanation must come
+     from the extracted course materials with real slide/page citations in the
+     `source` metadata field. Never fabricate facts outside the provided files.
+   - **Never leak meta-references into questions**: Write every question stem
+     and option like a real university exam paper — self-contained and
+     domain-native. **Never** write "根据 PPT", "在课件/原始资料/讲义中",
+     "第 X 章提到", or "According to the slides / PPT / lecture notes" inside
+     `stem`, `options`, or `explain`. Keep source citations strictly in the
+     `source` field.
 3. **Active recall & anti-cheating ergonomics**:
    - Interactive quizzes **lock a question immediately after checking** so the
      learner cannot change choices after seeing the answer.
@@ -79,9 +86,11 @@ redlines:
   - `knowledge_units.json` (if Knowledge Units selected)
   - `set1.json`, `set2.json`, ... (if Quiz Sets selected)
   - `suite.json` (manifest linking the chosen modules into one topbar suite)
-- Validate JSON syntax and verify zero schema/quality violations (balanced
-  answer letters, no `all of the above`, verified page numbers, no stray CJK
-  in full-English stems/options).
+- Validate JSON syntax and verify zero schema/quality violations (no
+  meta-references to PPT/slides/materials in stems or options, cognitively
+  diverse questions across remember/understand/apply/analyze, misconception-
+  based distractors, balanced answer letters, no `all of the above`, verified
+  page numbers, no stray CJK in full-English stems/options).
 
 ### Phase 3 · Build Self-Contained HTML Suite
 
@@ -105,7 +114,9 @@ node scripts/verify_suite.js "<output_dir>"
 ```
 
 This checks:
-- Zero runtime JS errors and zero missing DOM bindings.
+- Zero runtime JS errors, zero missing DOM bindings, and zero leaked
+  meta-references (`PPT` / `课件` / `原始资料` / `according to the slides`) in
+  question stems or options.
 - Full-score grading accuracy and JSON-to-DOM integrity.
 - Post-check option/input locking (clicking another option cannot overwrite a
   checked answer; hiding feedback does not unlock it).
