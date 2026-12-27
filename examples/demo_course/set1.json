@@ -1,0 +1,109 @@
+{
+  "part_titles": {
+    "single": "Part I · Single Choice",
+    "multi": "Part II · Multiple Choice",
+    "judge": "Part III · True or False",
+    "terms": "Part IV · Terminology",
+    "short": "Part V · Short Answer"
+  },
+  "questions": [
+    {
+      "id": "d1q01",
+      "chapter_no": 1,
+      "type": "single",
+      "points": 2,
+      "stem": "Holding the nominal annual rate (APR) constant, how does increasing the compounding frequency affect the effective annual rate (EAR)?",
+      "options": [
+        "EAR decreases monotonically",
+        "EAR remains identical because APR is unchanged",
+        "EAR increases because interest compounds more frequently",
+        "EAR becomes zero under continuous compounding"
+      ],
+      "answer": "C",
+      "explain": "一年内复利频次 m 越高，每期利息越早并入本金继续计息。由公式 EAR = (1 + APR/m)^m - 1 可知，有效年利率随 m 增大而严格上升。",
+      "source": "第1章第8页"
+    },
+    {
+      "id": "d1q02",
+      "chapter_no": 2,
+      "type": "single",
+      "points": 2,
+      "stem": "When evaluating two mutually exclusive projects whose NPV and IRR rankings conflict, which decision rule should a firm follow?",
+      "options": [
+        "Choose the project with the higher NPV",
+        "Choose the project with the higher IRR",
+        "Choose the project with the shorter payback period",
+        "Reject both projects until rankings match"
+      ],
+      "answer": "A",
+      "explain": "NPV 直接衡量项目为股东带来的绝对财富增量；IRR 受项目规模差异与再投资假设影响，在互斥项目冲突时可能给出错误排序。",
+      "source": "第2章第18页"
+    },
+    {
+      "id": "d1q03",
+      "chapter_no": 2,
+      "type": "multi",
+      "points": 4,
+      "stem": "Which of the following are known limitations of the Internal Rate of Return (IRR) rule?",
+      "options": [
+        "Multiple IRRs may arise with non-conventional cash flows",
+        "It ignores the scale differences of mutually exclusive projects",
+        "It never uses discounted cash flows",
+        "It assumes intermediate cash flows are reinvested at the IRR"
+      ],
+      "answer": "ABD",
+      "explain": "非常规现金流会导致多个 IRR 解。互斥项目存在规模差异时，IRR 可能偏爱小规模高比率项目。IRR 隐含按 IRR 再投资的假设，但它本身仍然基于现金流折现，故 C 错误。",
+      "source": "第2章第19–21页"
+    },
+    {
+      "id": "d1q04",
+      "chapter_no": 1,
+      "type": "judge",
+      "points": 2,
+      "stem": "A higher discount rate increases the present value of a positive cash flow received five years from now.",
+      "answer": "F",
+      "explain": "折现率位于现值公式的分母 (1 + r)^n 中。折现率越高，未来正向现金流折算到今天的现值越小，而不是越大。",
+      "source": "第1章第5页"
+    },
+    {
+      "id": "d1q05",
+      "chapter_no": 2,
+      "type": "judge",
+      "points": 2,
+      "stem": "Net Present Value (NPV) satisfies the value-additivity principle across independent projects.",
+      "answer": "T",
+      "explain": "独立项目的净现值具有可加性：合并评估两个独立项目得到的总 NPV 等于各自 NPV 之和。",
+      "source": "第2章第15页"
+    },
+    {
+      "id": "d1q06",
+      "chapter_no": 2,
+      "type": "short",
+      "points": 6,
+      "stem": "Briefly explain why NPV is generally preferred over the Payback Period rule in capital budgeting.",
+      "answer": "NPV accounts for the time value of money using a risk-adjusted discount rate; NPV considers all cash flows over the entire project life rather than ignoring cash flows after the cutoff date.",
+      "explain": "核心采分点：回收期法忽略货币时间价值（静态回收期）；回收期法完全舍弃回收期之后的现金流；回收期截止年限缺乏客观标准，而 NPV 与股东财富最大化直接一致。",
+      "source": "第2章第14–16页"
+    }
+  ],
+  "terms": [
+    {
+      "id": "dt-01",
+      "chapter_no": 1,
+      "prompt": "effective annual rate (EAR)",
+      "answer": "有效年利率",
+      "acceptable": ["实际年利率"],
+      "pitfall": "区分有效年利率（考虑年内复利）与名义年利率（APR，仅作报价口径）。",
+      "source": "第1章第8页"
+    },
+    {
+      "id": "dt-02",
+      "chapter_no": 2,
+      "prompt": "net present value (NPV)",
+      "answer": "净现值",
+      "acceptable": [],
+      "pitfall": "净现值是未来现金流现值减去初始投资后的净额，不是未扣成本的现值总额。",
+      "source": "第2章第15页"
+    }
+  ]
+}

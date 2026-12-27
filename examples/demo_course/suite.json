@@ -1,0 +1,43 @@
+{
+  "course_title": "公司金融基础（Demo）",
+  "course_eyebrow": "CORPORATE FINANCE · DEMO SUITE",
+  "theme_key": "exam-prep-demo-theme-v1",
+  "chapters": [
+    "货币时间价值与折现",
+    "资本预算与风险收益"
+  ],
+  "modules": [
+    {
+      "key": "knowledge",
+      "kind": "knowledge",
+      "file": "knowledge_units.html",
+      "short": "知识单元",
+      "eyebrow": "KNOWLEDGE UNITS",
+      "title": "核心知识单元精讲",
+      "subtitle": "按章节提炼高频概念、公式逻辑、易混对比与折叠自测",
+      "data_file": "knowledge_units.json"
+    },
+    {
+      "key": "set1",
+      "kind": "quiz",
+      "file": "quiz_set1.html",
+      "short": "模拟卷 1",
+      "eyebrow": "FINAL REVIEW · SET 01",
+      "title": "期末模拟卷 · 第 1 套",
+      "subtitle": "单选 2 · 多选 1 · 判断 2 · 术语 2 · 简答 1（示例演示卷）",
+      "storage_key": "exam-prep-demo-set1-mistakes-v1",
+      "data_file": "set1.json"
+    },
+    {
+      "key": "terms",
+      "kind": "terms",
+      "file": "terminology.html",
+      "short": "核心术语",
+      "eyebrow": "TERMINOLOGY DRILL",
+      "title": "全章节核心术语",
+      "subtitle": "中英专业术语默写与两轮间隔错题复习",
+      "storage_key": "exam-prep-demo-terms-mistakes-v1",
+      "data_file": "terms.json"
+    }
+  ]
+}
