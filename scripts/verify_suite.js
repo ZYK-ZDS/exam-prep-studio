@@ -93,7 +93,7 @@ function testQuiz(fpath) {
           assert(document.documentElement.scrollWidth <= document.documentElement.clientWidth, 'horizontal overflow');
 
           // Reject leaked source meta-references inside question stems, options, or explanations
-          const metaRefRe = /(根据|按照|依据|在).{0,6}(ppt|课件|讲义|原始资料|资料|幻灯片)|(ppt|课件|讲义|原始资料|幻灯片)\s*(中|里|提到|指出|所述)|\b(according\s+to|in|from|as\s+(?:mentioned|stated|shown|discussed)\s+in)\s+(?:the\s+)?(?:(?:lecture|course|class|source)\s+)?(?:ppt|slides?|handouts?|notes?|materials?)\b/i;
+          const metaRefRe = /(根据|按照|依据|在).{0,6}(ppt|课件|讲义|原始资料|资料|幻灯片)|(ppt|课件|讲义|原始资料|幻灯片)\s*(中|里|提到|指出|所述)|\b(according\s+to|in|from|as\s+(?:mentioned|stated|shown|discussed)\s+in)\s+(?:the\s+)?(?:(?:lecture|course|class|source)\s+)?(?:ppt|slides?|handouts?|notes?|materials?|courseware)\b|\bthe\s+courseware\b/i;
           for (const q of (d.questions || [])) {
             assert(!metaRefRe.test(q.stem || ''), 'meta-reference leaked in stem of ' + q.id);
             assert(!metaRefRe.test(q.explain || ''), 'meta-reference leaked in explain of ' + q.id);

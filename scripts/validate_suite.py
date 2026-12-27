@@ -37,7 +37,8 @@ META_REF_RE = re.compile(
     r"|(ppt|课件|讲义|原始资料|幻灯片)\s*(中|里|提到|指出|所述)"
     r"|\b(according\s+to|in|from|as\s+(?:mentioned|stated|shown|discussed)\s+in)"
     r"\s+(?:the\s+)?(?:(?:lecture|course|class|source)\s+)?"
-    r"(?:ppt|slides?|handouts?|notes?|materials?)\b",
+    r"(?:ppt|slides?|handouts?|notes?|materials?|courseware)\b"
+    r"|\bthe\s+courseware\b",
     re.I,
 )
 
